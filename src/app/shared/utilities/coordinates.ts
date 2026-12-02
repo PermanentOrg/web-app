@@ -10,9 +10,9 @@ const MAX_LONGITUDE = 180;
 const MINUTES_PER_DEGREE = 60;
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_DEGREE = MINUTES_PER_DEGREE * SECONDS_PER_MINUTE;
-const TENTHS_PER_SECOND = 10;
+const DECIMAL_PLACES = 4;
 
-const PAIR_SEPARATOR = '  ';
+const PAIR_SEPARATOR = ', ';
 
 const SIGNED_NUMBER = String.raw`[+-]?\d+(?:\.\d+)?`;
 const UNSIGNED_NUMBER = String.raw`\d+(?:\.\d+)?`;
@@ -45,31 +45,21 @@ interface Angle {
 	hemisphere: string | null;
 }
 
-const twoDigits = (value: number): string => String(value).padStart(2, '0');
-
-const toDegreesMinutesSeconds = (
+const toDecimalDegreesText = (
 	value: number,
 	positiveHemisphere: string,
 	negativeHemisphere: string,
 ): string => {
-	const hemisphere = value < 0 ? negativeHemisphere : positiveHemisphere;
-	const totalTenths = Math.round(
-		Math.abs(value) * SECONDS_PER_DEGREE * TENTHS_PER_SECOND,
-	);
-	const tenths = totalTenths % TENTHS_PER_SECOND;
-	const totalSeconds = Math.floor(totalTenths / TENTHS_PER_SECOND);
-	const seconds = totalSeconds % SECONDS_PER_MINUTE;
-	const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-	const minutes = totalMinutes % MINUTES_PER_DEGREE;
-	const degrees = Math.floor(totalMinutes / MINUTES_PER_DEGREE);
+	const rounded = Number(value.toFixed(DECIMAL_PLACES));
+	const hemisphere = rounded < 0 ? negativeHemisphere : positiveHemisphere;
 
-	return `${degrees}°${twoDigits(minutes)}'${twoDigits(seconds)}.${tenths}" ${hemisphere}`;
+	return `${Math.abs(rounded).toFixed(DECIMAL_PLACES)} ${hemisphere}`;
 };
 
 export const formatCoordinates = (coordinates: Coordinates): string =>
 	[
-		toDegreesMinutesSeconds(coordinates.latitude, 'N', 'S'),
-		toDegreesMinutesSeconds(coordinates.longitude, 'E', 'W'),
+		toDecimalDegreesText(coordinates.latitude, 'N', 'S'),
+		toDecimalDegreesText(coordinates.longitude, 'E', 'W'),
 	].join(PAIR_SEPARATOR);
 
 const toDecimalDegrees = (angle: Angle): number => {

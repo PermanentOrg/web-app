@@ -5,34 +5,40 @@ import {
 } from './coordinates';
 
 describe('formatCoordinates', () => {
-	it('writes the pair as degrees, minutes and seconds', () => {
+	it('writes the pair as comma-separated decimal degrees', () => {
 		expect(
 			formatCoordinates({ latitude: 38.70786, longitude: -9.400139 }),
-		).toBe(`38°42'28.3" N  9°24'00.5" W`);
+		).toBe('38.7079 N, 9.4001 W');
 	});
 
 	it('names the southern and eastern hemispheres', () => {
 		expect(formatCoordinates({ latitude: -33.8688, longitude: 151.2093 })).toBe(
-			`33°52'07.7" S  151°12'33.5" E`,
+			'33.8688 S, 151.2093 E',
 		);
 	});
 
 	it('treats the equator and prime meridian as north and east', () => {
 		expect(formatCoordinates({ latitude: 0, longitude: 0 })).toBe(
-			`0°00'00.0" N  0°00'00.0" E`,
+			'0.0000 N, 0.0000 E',
 		);
 	});
 
-	it('carries a rounded-up second into the minute above it', () => {
-		// 0.99999° is 59'59.996", which must not print as 59'60.0".
-		expect(formatCoordinates({ latitude: 0.99999, longitude: 0 })).toBe(
-			`1°00'00.0" N  0°00'00.0" E`,
+	it('names no southern or western hemisphere for a value that rounds to zero', () => {
+		expect(formatCoordinates({ latitude: -0.00001, longitude: -0.00004 })).toBe(
+			'0.0000 N, 0.0000 E',
 		);
 	});
 });
 
 describe('parseCoordinates', () => {
 	it('reads back what formatCoordinates wrote', () => {
+		expect(parseCoordinates('38.7079 N, 9.4001 W')).toEqual({
+			latitude: 38.7079,
+			longitude: -9.4001,
+		});
+	});
+
+	it('reads degrees, minutes and seconds', () => {
 		const parsed = parseCoordinates(`38°42'28.3" N  9°24'00.5" W`);
 
 		expect(parsed.latitude).toBeCloseTo(38.707861, 6);
