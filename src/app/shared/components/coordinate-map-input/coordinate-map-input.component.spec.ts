@@ -5,7 +5,7 @@ import { Coordinates } from '@shared/utilities/coordinates';
 import { CoordinateMapInputComponent } from './coordinate-map-input.component';
 
 const LISBON: Coordinates = { latitude: 38.70786, longitude: -9.400139 };
-const LISBON_AS_TEXT = `38°42'28.3" N  9°24'00.5" W`;
+const LISBON_AS_TEXT = '38.7079 N, 9.4001 W';
 
 const mapClickAt = (lat: number, lng: number): google.maps.MapMouseEvent =>
 	({
