@@ -68,6 +68,23 @@ describe('ShareLinksService', () => {
 		expect(result).toBeFalse();
 	});
 
+	it('should look up a given token without a current share token', async () => {
+		apiSpy.getShareLinksByToken.and.resolveTo([
+			{ accessRestrictions: 'none' } as ShareLink,
+		]);
+		const result = await service.isUnlistedShareToken('given-token');
+
+		expect(result).toBeTrue();
+		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledWith(['given-token']);
+	});
+
+	it('should return false for a missing given token', async () => {
+		const result = await service.isUnlistedShareToken(undefined);
+
+		expect(result).toBeFalse();
+		expect(apiSpy.getShareLinksByToken).not.toHaveBeenCalled();
+	});
+
 	it('should cache shareLinks after first fetch', async () => {
 		service.currentShareToken = 'abc123';
 		apiSpy.getShareLinksByToken.and.resolveTo([
@@ -83,5 +100,26 @@ describe('ShareLinksService', () => {
 
 		expect(secondCall).toBeTrue();
 		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledTimes(1); // no second fetch
+	});
+
+	it('should fetch again when asked about a different token', async () => {
+		apiSpy.getShareLinksByToken.and.callFake(async ([shareToken]) => [
+			{
+				accessRestrictions:
+					shareToken === 'unlisted-token' ? 'none' : 'account',
+			} as ShareLink,
+		]);
+
+		const unlistedTokenResult =
+			await service.isUnlistedShareToken('unlisted-token');
+		const restrictedTokenResult =
+			await service.isUnlistedShareToken('restricted-token');
+
+		expect(unlistedTokenResult).toBeTrue();
+		expect(restrictedTokenResult).toBeFalse();
+		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledTimes(2);
+		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledWith([
+			'restricted-token',
+		]);
 	});
 });

@@ -8,6 +8,7 @@ import { ShareLinksApiService } from './share-links-api.service';
 export class ShareLinksService {
 	private _currentShareToken = '';
 	private _shareLinks: ShareLink[] = undefined;
+	private _shareLinksToken: string = undefined;
 
 	constructor(private shareLinksApiService: ShareLinksApiService) {}
 
@@ -20,13 +21,18 @@ export class ShareLinksService {
 	}
 
 	public async isUnlistedShare() {
-		if (!this._currentShareToken) {
+		return await this.isUnlistedShareToken(this._currentShareToken);
+	}
+
+	public async isUnlistedShareToken(shareToken: string) {
+		if (!shareToken) {
 			return false;
 		}
-		if (!this._shareLinks) {
+		if (!this._shareLinks || this._shareLinksToken !== shareToken) {
 			this._shareLinks = await this.shareLinksApiService.getShareLinksByToken([
-				this._currentShareToken,
+				shareToken,
 			]);
+			this._shareLinksToken = shareToken;
 		}
 		if (this._shareLinks && this._shareLinks.length) {
 			return this._shareLinks[0].accessRestrictions === 'none';
