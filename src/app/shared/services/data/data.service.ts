@@ -10,7 +10,7 @@ import {
 	RecordVOData,
 } from '@root/app/models';
 import { DataStatus } from '@models/data-status.enum';
-import { GetThumbnail } from '@models/get-thumbnail';
+import { GetThumbnail, isThumbnailStillExpected } from '@models/get-thumbnail';
 import {
 	RecordPreviewState,
 	getRecordPreviewState,
@@ -201,8 +201,28 @@ export class DataService {
 		this.thumbRefreshQueue = [];
 
 		if (this.currentFolder && !isPage) {
+			this.thumbRefreshQueue = (this.currentFolder.ChildItemVOs ?? []).filter(
+				(item) => this.needsThumbRefresh(item),
+			);
 			this.scheduleMissingThumbsCheck();
 		}
+	}
+
+	private needsThumbRefresh(item: ItemVO): boolean {
+		if (
+			item.isFolder ||
+			!isSameId(item.parentFolderId, this.currentFolder.folderId)
+		) {
+			return false;
+		}
+
+		const record = item as RecordVO;
+		const isThumbnailBeingPrepared =
+			!GetThumbnail(record) && isThumbnailStillExpected(record);
+		const isPreviewBeingPrepared =
+			getRecordPreviewState(record) === RecordPreviewState.Preparing;
+
+		return isThumbnailBeingPrepared || isPreviewBeingPrepared;
 	}
 
 	public hideItemsInCurrentFolder(items: Array<ItemVO> = []) {
@@ -328,21 +348,11 @@ export class DataService {
 						}
 						item.fetched = null;
 
-						const thumbnailUrl = GetThumbnail(item);
-						const isPreviewBeingPrepared =
-							!item.isFolder &&
-							getRecordPreviewState(item as RecordVO) ===
-								RecordPreviewState.Preparing;
-
-						if (thumbnailUrl) {
+						if (GetThumbnail(item)) {
 							this.thumbnailUpdatedSubject.next(item);
 						}
 
-						if (
-							!item.isFolder &&
-							(!thumbnailUrl || isPreviewBeingPrepared) &&
-							isSameId(item.parentFolderId, this.currentFolder.folderId)
-						) {
+						if (this.needsThumbRefresh(item)) {
 							this.debug('thumbRefreshQueue push %s', item.archiveNbr);
 							this.thumbRefreshQueue.push(item);
 						}
