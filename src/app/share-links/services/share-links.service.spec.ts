@@ -101,4 +101,25 @@ describe('ShareLinksService', () => {
 		expect(secondCall).toBeTrue();
 		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledTimes(1); // no second fetch
 	});
+
+	it('should fetch again when asked about a different token', async () => {
+		apiSpy.getShareLinksByToken.and.callFake(async ([shareToken]) => [
+			{
+				accessRestrictions:
+					shareToken === 'unlisted-token' ? 'none' : 'account',
+			} as ShareLink,
+		]);
+
+		const unlistedTokenResult =
+			await service.isUnlistedShareToken('unlisted-token');
+		const restrictedTokenResult =
+			await service.isUnlistedShareToken('restricted-token');
+
+		expect(unlistedTokenResult).toBeTrue();
+		expect(restrictedTokenResult).toBeFalse();
+		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledTimes(2);
+		expect(apiSpy.getShareLinksByToken).toHaveBeenCalledWith([
+			'restricted-token',
+		]);
+	});
 });
