@@ -339,6 +339,24 @@ export class RecordRepo extends BaseRepo {
 		return response[0].items;
 	}
 
+	public async requestReprocess(recordId: number): Promise<void> {
+		const recordIdText = `${recordId}`;
+		await firstValueFrom(
+			this.httpV2.post(
+				'/v2/event',
+				{
+					entity: 'record',
+					action: 'request_reprocess',
+					version: 1,
+					entityId: recordIdText,
+					// trigger_archivematica reads the record id from body.record, not entityId
+					body: { record: { recordId: recordIdText } },
+				},
+				null,
+			),
+		);
+	}
+
 	public async getLean(
 		recordVOs: RecordVO[],
 		whitelist?: string[],
