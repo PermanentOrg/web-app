@@ -13,6 +13,7 @@ import {
 	ViewChild,
 	AfterViewInit,
 	DOCUMENT,
+	signal,
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { getFormattedDate } from '@shared/utilities/dateTime';
@@ -75,6 +76,7 @@ import {
 	faExclamationCircle,
 	faHourglassHalf,
 } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
 import {
 	RecordPreviewState,
 	getRecordPreviewState,
@@ -220,6 +222,9 @@ export class FileListItemComponent
 	public recordThumbnailUrl: string | undefined;
 	public readonly processingIcon = faHourglassHalf;
 	public readonly failedIcon = faExclamationCircle;
+	public readonly retryConversionIcon = faArrowsRotate;
+
+	private readonly hasRequestedReprocess = signal(false);
 
 	private folderThumb: string;
 	private folderContentsType: FolderContentsType = FolderContentsType.NORMAL;
@@ -284,10 +289,34 @@ export class FileListItemComponent
 		return this.previewState === RecordPreviewState.Failed;
 	}
 
+	get canRetryConversion(): boolean {
+		return this.hasFailedConversion && this.canEdit;
+	}
+
+	public async retryConversion(event: Event): Promise<void> {
+		event.stopPropagation();
+		this.hasRequestedReprocess.set(true);
+		try {
+			await this.api.record.requestReprocess((this.item as RecordVO).recordId);
+		} catch {
+			this.hasRequestedReprocess.set(false);
+			this.message.showError({
+				message:
+					"We couldn't start converting this file again. Please try again.",
+			});
+		}
+	}
+
 	private get previewState(): RecordPreviewState | undefined {
-		return this.showsProcessingStatus
-			? getRecordPreviewState(this.item as RecordVO)
-			: undefined;
+		if (!this.showsProcessingStatus) {
+			return undefined;
+		}
+		const previewState = getRecordPreviewState(this.item as RecordVO);
+		// stela keeps reporting failed until the new access copy exists
+		return previewState === RecordPreviewState.Failed &&
+			this.hasRequestedReprocess()
+			? RecordPreviewState.Preparing
+			: previewState;
 	}
 
 	private get showsProcessingStatus(): boolean {

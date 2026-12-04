@@ -138,7 +138,12 @@ describe('FileListItemComponent', () => {
 				},
 				{
 					provide: ApiService,
-					useValue: { folder: { getWithChildren: jasmine.createSpy() } },
+					useValue: {
+						folder: { getWithChildren: jasmine.createSpy() },
+						record: {
+							requestReprocess: jasmine.createSpy().and.resolveTo(),
+						},
+					},
 				},
 				{
 					provide: MessageService,
@@ -814,6 +819,89 @@ describe('FileListItemComponent', () => {
 			);
 
 			expect(shownProcessingStatus()).toBeUndefined();
+		});
+	});
+
+	describe('the try again button on a failed conversion', () => {
+		let requestReprocess: jasmine.Spy;
+
+		beforeEach(() => {
+			requestReprocess = TestBed.inject(ApiService).record
+				.requestReprocess as jasmine.Spy;
+			requestReprocess.calls.reset();
+			requestReprocess.and.resolveTo();
+			Object.assign(component.item, {
+				isRecord: true,
+				recordId: 42,
+				type: 'type.record.document',
+				FileVOs: [
+					{ format: FileFormat.Original, type: 'type.file.document.docx' },
+				],
+				accessCopyStatus: GeneratedFileStatus.Failed,
+			});
+			fixture.detectChanges();
+		});
+
+		function tryAgainButton(): HTMLButtonElement | undefined {
+			return fixture.debugElement.query(By.css('.retry-conversion-button'))
+				?.nativeElement;
+		}
+
+		function shownProcessingStatus(): string {
+			return fixture.debugElement
+				.query(By.css('.processing-status'))
+				.queryAll(By.css('span'))
+				.map((span) => span.nativeElement.textContent.trim())
+				.join(' ');
+		}
+
+		async function clickTryAgain(): Promise<void> {
+			tryAgainButton().click();
+			await fixture.whenStable();
+			fixture.detectChanges();
+		}
+
+		it('is shown to someone who can edit the record', () => {
+			expect(tryAgainButton().textContent.trim()).toBe('Try again');
+		});
+
+		it('is not shown to someone who cannot edit the record', () => {
+			component.canEdit = false;
+			fixture.detectChanges();
+
+			expect(tryAgainButton()).toBeUndefined();
+			expect(shownProcessingStatus()).toBe("Couldn't convert");
+		});
+
+		it('asks stela to reprocess the record', async () => {
+			await clickTryAgain();
+
+			expect(requestReprocess).toHaveBeenCalledOnceWith(42);
+		});
+
+		it('shows the record as processing once clicked', async () => {
+			await clickTryAgain();
+
+			expect(tryAgainButton()).toBeUndefined();
+			expect(shownProcessingStatus()).toBe('Stored • Processing...');
+		});
+
+		it('does not count as a click on the row', async () => {
+			const itemClicked = spyOn(component, 'onItemClick');
+
+			await clickTryAgain();
+
+			expect(itemClicked).not.toHaveBeenCalled();
+		});
+
+		it('brings the failed state back when the request fails', async () => {
+			requestReprocess.and.rejectWith(new Error('stela is down'));
+
+			await clickTryAgain();
+
+			expect(shownProcessingStatus()).toBe("Couldn't convert");
+			expect(tryAgainButton()).toBeDefined();
+			expect(TestBed.inject(MessageService).showError).toHaveBeenCalled();
 		});
 	});
 });
