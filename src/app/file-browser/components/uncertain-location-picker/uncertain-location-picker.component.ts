@@ -125,7 +125,7 @@ export class UncertainLocationPickerComponent implements OnInit {
 	/** What the other qualifiers held before `Unknown` set them aside. */
 	savedQualifiers = signal<LocationQualifierFlags | null>(null);
 
-	fieldsDisabled = computed(() => this.qualifiers().unknown);
+	isUnknown = computed(() => this.qualifiers().unknown);
 
 	constructor(
 		@Optional()
