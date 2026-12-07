@@ -29,6 +29,7 @@ describe('UncertainLocationPickerComponent', () => {
 		fixture = TestBed.createComponent(UncertainLocationPickerComponent);
 		component = fixture.componentInstance;
 		fixture.detectChanges();
+		fixture.detectChanges();
 	};
 
 	const getFields = (): HTMLInputElement[] =>
@@ -38,6 +39,9 @@ describe('UncertainLocationPickerComponent', () => {
 
 	const getFieldByLabel = (label: string): HTMLInputElement =>
 		getFields().find((input) => input.getAttribute('aria-label') === label);
+
+	const getUnknownPlace = (): HTMLElement =>
+		fixture.nativeElement.querySelector('.pr-unknown-place');
 
 	const getToggle = (label: string): HTMLInputElement => {
 		const options: HTMLElement[] = Array.from(
@@ -50,6 +54,11 @@ describe('UncertainLocationPickerComponent', () => {
 					.textContent.trim() === label,
 		);
 		return option?.querySelector('input');
+	};
+
+	const toggleUnknown = (): void => {
+		component.onQualifierChange(LocationQualifier.Unknown);
+		fixture.detectChanges();
 	};
 
 	describe('with an item that has no location', () => {
@@ -299,36 +308,33 @@ describe('UncertainLocationPickerComponent', () => {
 			});
 		});
 
-		it('should grey the fields out when unknown comes on, keeping what was typed', () => {
+		it('should swap the fields for "Unknown place and address" when unknown comes on', () => {
+			toggleUnknown();
+
+			expect(component.isUnknown()).toBeTrue();
+			expect(getFields().length).toBe(0);
+			expect(getUnknownPlace().textContent.trim()).toBe(
+				'Unknown place and address',
+			);
+		});
+
+		it('should bring back what was typed when unknown goes off', () => {
 			component.setField('name', 'My old house');
 			component.setField('city', 'Paris');
 
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(getFields().length).toBe(0);
+
+			toggleUnknown();
+
+			expect(getUnknownPlace()).toBeNull();
 			expect(getFieldByLabel('Name this place').value).toBe('My old house');
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			getFields().forEach((input) => {
-				expect(input.disabled).toBeTrue();
-			});
-		});
-
-		it('should offer no clear button on a greyed-out field', () => {
-			component.setField('city', 'Paris');
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
-
-			const clear = getFieldByLabel('City/Town/Village')
-				.closest('.pr-icon-text-input')
-				.querySelector('.pr-icon-text-input-clear');
-
-			expect(getComputedStyle(clear).display).toBe('none');
 		});
 
 		it('should leave only unknown togglable while unknown is on', () => {
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
 			expect(getToggle('Approximate').disabled).toBeTrue();
 			expect(getToggle('Uncertain').disabled).toBeTrue();
@@ -343,7 +349,7 @@ describe('UncertainLocationPickerComponent', () => {
 			component.onQualifierChange(LocationQualifier.Unknown);
 			fixture.detectChanges();
 
-			expect(component.fieldsDisabled()).toBeFalse();
+			expect(component.isUnknown()).toBeFalse();
 			expect(component.qualifiers().approximate).toBeTrue();
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
 		});
@@ -384,14 +390,18 @@ describe('UncertainLocationPickerComponent', () => {
 			await openWithPrecision('unknown');
 
 			expect(component.qualifiers().unknown).toBeTrue();
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(component.isUnknown()).toBeTrue();
 		});
 
-		it('should open an unknown place showing its address, greyed out', async () => {
+		it('should open an unknown place with its address hidden but kept', async () => {
 			await openWithPrecision('unknown');
 
+			expect(getFields().length).toBe(0);
+			expect(getUnknownPlace()).not.toBeNull();
+
+			toggleUnknown();
+
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			expect(getFieldByLabel('City/Town/Village').disabled).toBeTrue();
 		});
 
 		it('should not carry the stored precision back out', async () => {
