@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { DomPortal } from '@angular/cdk/portal';
 import { LocationQualifier, RecordVO } from '@models';
 import { ProfileItemVOData } from '@models/profile-item-vo';
 import {
@@ -12,9 +14,27 @@ describe('UncertainLocationPickerComponent', () => {
 	let fixture: ComponentFixture<UncertainLocationPickerComponent>;
 	let component: UncertainLocationPickerComponent;
 	let dialogRef: jasmine.SpyObj<DialogRef>;
+	let overlayRef: OverlayRef | undefined;
+	let overlayContent: HTMLElement | undefined;
+	let fieldCountWhenMeasured: number | undefined;
+
+	const openInOverlayAt = (overlayTop: number): void => {
+		overlayContent = document.createElement('div');
+		document.body.appendChild(overlayContent);
+		overlayRef = TestBed.inject(Overlay).create();
+		overlayRef.attach(new DomPortal(overlayContent));
+		spyOn(overlayRef.overlayElement, 'getBoundingClientRect').and.callFake(
+			() => {
+				fieldCountWhenMeasured = getFields().length;
+				return { top: overlayTop } as DOMRect;
+			},
+		);
+		Object.assign(dialogRef, { overlayRef });
+	};
 
 	const setUp = async (
 		dialogData: UncertainLocationPickerData,
+		overlayTop?: number,
 	): Promise<void> => {
 		dialogRef = jasmine.createSpyObj('DialogRef', ['close']);
 
@@ -26,8 +46,13 @@ describe('UncertainLocationPickerComponent', () => {
 			],
 		}).compileComponents();
 
+		if (overlayTop !== undefined) {
+			openInOverlayAt(overlayTop);
+		}
+
 		fixture = TestBed.createComponent(UncertainLocationPickerComponent);
 		component = fixture.componentInstance;
+		fixture.detectChanges();
 		fixture.detectChanges();
 	};
 
@@ -38,6 +63,9 @@ describe('UncertainLocationPickerComponent', () => {
 
 	const getFieldByLabel = (label: string): HTMLInputElement =>
 		getFields().find((input) => input.getAttribute('aria-label') === label);
+
+	const getUnknownPlace = (): HTMLElement =>
+		fixture.nativeElement.querySelector('.pr-unknown-place');
 
 	const getToggle = (label: string): HTMLInputElement => {
 		const options: HTMLElement[] = Array.from(
@@ -51,6 +79,19 @@ describe('UncertainLocationPickerComponent', () => {
 		);
 		return option?.querySelector('input');
 	};
+
+	const toggleUnknown = (): void => {
+		component.onQualifierChange(LocationQualifier.Unknown);
+		fixture.detectChanges();
+	};
+
+	afterEach(() => {
+		overlayRef?.dispose();
+		overlayContent?.remove();
+		overlayRef = undefined;
+		overlayContent = undefined;
+		fieldCountWhenMeasured = undefined;
+	});
 
 	describe('with an item that has no location', () => {
 		const item = new RecordVO({ recordId: 123 });
@@ -299,36 +340,53 @@ describe('UncertainLocationPickerComponent', () => {
 			});
 		});
 
-		it('should grey the fields out when unknown comes on, keeping what was typed', () => {
+		it('should swap the fields for "Unknown place and address" when unknown comes on', () => {
+			toggleUnknown();
+
+			expect(component.isUnknown()).toBeTrue();
+			expect(getFields().length).toBe(0);
+			expect(getUnknownPlace().textContent.trim()).toBe(
+				'Unknown place and address',
+			);
+		});
+
+		it('should bring back what was typed when unknown goes off', () => {
 			component.setField('name', 'My old house');
 			component.setField('city', 'Paris');
 
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(getFields().length).toBe(0);
+
+			toggleUnknown();
+
+			expect(getUnknownPlace()).toBeNull();
 			expect(getFieldByLabel('Name this place').value).toBe('My old house');
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			getFields().forEach((input) => {
-				expect(input.disabled).toBeTrue();
+		});
+
+		it('should show a pointer over each qualifier while it can be toggled', () => {
+			['Approximate', 'Uncertain', 'Unknown'].forEach((label) => {
+				const option = getToggle(label).closest('.pr-qualifier-option');
+
+				expect(getComputedStyle(option).cursor).toBe('pointer');
 			});
 		});
 
-		it('should offer no clear button on a greyed-out field', () => {
-			component.setField('city', 'Paris');
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+		it('should show not-allowed over the qualifiers unknown sets aside', () => {
+			toggleUnknown();
 
-			const clear = getFieldByLabel('City/Town/Village')
-				.closest('.pr-icon-text-input')
-				.querySelector('.pr-icon-text-input-clear');
+			const cursorOver = (label: string): string =>
+				getComputedStyle(getToggle(label).closest('.pr-qualifier-option'))
+					.cursor;
 
-			expect(getComputedStyle(clear).display).toBe('none');
+			expect(cursorOver('Approximate')).toBe('not-allowed');
+			expect(cursorOver('Uncertain')).toBe('not-allowed');
+			expect(cursorOver('Unknown')).toBe('pointer');
 		});
 
 		it('should leave only unknown togglable while unknown is on', () => {
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
 			expect(getToggle('Approximate').disabled).toBeTrue();
 			expect(getToggle('Uncertain').disabled).toBeTrue();
@@ -343,7 +401,7 @@ describe('UncertainLocationPickerComponent', () => {
 			component.onQualifierChange(LocationQualifier.Unknown);
 			fixture.detectChanges();
 
-			expect(component.fieldsDisabled()).toBeFalse();
+			expect(component.isUnknown()).toBeFalse();
 			expect(component.qualifiers().approximate).toBeTrue();
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
 		});
@@ -384,14 +442,18 @@ describe('UncertainLocationPickerComponent', () => {
 			await openWithPrecision('unknown');
 
 			expect(component.qualifiers().unknown).toBeTrue();
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(component.isUnknown()).toBeTrue();
 		});
 
-		it('should open an unknown place showing its address, greyed out', async () => {
+		it('should open an unknown place with its address hidden but kept', async () => {
 			await openWithPrecision('unknown');
 
+			expect(getFields().length).toBe(0);
+			expect(getUnknownPlace()).not.toBeNull();
+
+			toggleUnknown();
+
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			expect(getFieldByLabel('City/Town/Village').disabled).toBeTrue();
 		});
 
 		it('should not carry the stored precision back out', async () => {
@@ -428,6 +490,54 @@ describe('UncertainLocationPickerComponent', () => {
 				uncertain: false,
 				unknown: false,
 			});
+		});
+	});
+
+	describe('pinning the dialog', () => {
+		const unknownPlace = new RecordVO({
+			recordId: 123,
+			LocnVO: { city: 'Paris', locationPrecision: 'unknown' },
+		});
+
+		it('should pin the dialog where it opened, centered across', async () => {
+			await setUp({ item: new RecordVO({ recordId: 123 }) }, 120);
+
+			expect(overlayRef.overlayElement.style.marginTop).toBe('120px');
+			expect(overlayRef.hostElement.style.justifyContent).toBe('center');
+		});
+
+		it('should pin a dialog that opened above the screen to its top edge', async () => {
+			await setUp({ item: new RecordVO({ recordId: 123 }) }, -40);
+
+			expect(overlayRef.overlayElement.style.marginTop).toBe('0px');
+		});
+
+		it('should measure an unknown place with the full form showing', async () => {
+			await setUp({ item: unknownPlace }, 120);
+
+			expect(fieldCountWhenMeasured).toBe(LOCATION_FIELDS.length + 1);
+			expect(getFields().length).toBe(0);
+			expect(getUnknownPlace()).not.toBeNull();
+		});
+
+		it('should stay pinned as unknown shrinks and grows the form', async () => {
+			await setUp({ item: new RecordVO({ recordId: 123 }) }, 120);
+
+			toggleUnknown();
+			toggleUnknown();
+
+			expect(
+				overlayRef.overlayElement.getBoundingClientRect,
+			).toHaveBeenCalledTimes(1);
+
+			expect(overlayRef.overlayElement.style.marginTop).toBe('120px');
+		});
+
+		it('should still swap in the label when not opened in an overlay', async () => {
+			await setUp({ item: unknownPlace });
+
+			expect(component.showUnknownPlace()).toBeTrue();
+			expect(getUnknownPlace()).not.toBeNull();
 		});
 	});
 
