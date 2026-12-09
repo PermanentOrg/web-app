@@ -33,4 +33,7 @@ export class SidebarUncertainLocationComponent {
 	areCoordinatesSaved = computed(
 		() => coordinatesFromLocation(this.location()) !== null,
 	);
+	isLocationMissing = computed(
+		() => !this.isPlaceOrAddressSaved() && !this.areCoordinatesSaved(),
+	);
 }
