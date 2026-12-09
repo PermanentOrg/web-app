@@ -1,13 +1,21 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { LocnVOData } from '@models';
-import { Coordinates } from '@shared/utilities/coordinates';
+import {
+	Coordinates,
+	coordinatesFromLocation,
+} from '@shared/utilities/coordinates';
+import { SharedModule } from '@shared/shared.module';
 import { SidebarAddPromptComponent } from '@fileBrowser/components/sidebar-add-prompt/sidebar-add-prompt.component';
 import { SidebarCoordinatesComponent } from '@fileBrowser/components/sidebar-coordinates/sidebar-coordinates.component';
 
 @Component({
 	selector: 'pr-sidebar-uncertain-location',
 	standalone: true,
-	imports: [SidebarAddPromptComponent, SidebarCoordinatesComponent],
+	imports: [
+		SharedModule,
+		SidebarAddPromptComponent,
+		SidebarCoordinatesComponent,
+	],
 	templateUrl: './sidebar-uncertain-location.component.html',
 	styleUrls: ['./sidebar-uncertain-location.component.scss'],
 })
@@ -19,4 +27,8 @@ export class SidebarUncertainLocationComponent {
 	coordinatesChange = output<Coordinates | null>();
 	coordinatesMapRequested = output<void>();
 	placeRequested = output<void>();
+
+	areCoordinatesSaved = computed(
+		() => coordinatesFromLocation(this.location()) !== null,
+	);
 }
