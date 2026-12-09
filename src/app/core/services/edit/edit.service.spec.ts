@@ -18,6 +18,7 @@ import { SharingComponent } from '@fileBrowser/components/sharing/sharing.compon
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { LocationPickerComponent } from '@fileBrowser/components/location-picker/location-picker.component';
 import { UncertainLocationPickerComponent } from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
+import { CoordinatePickerComponent } from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
 
@@ -717,6 +718,26 @@ describe('EditService', () => {
 				UncertainLocationPickerComponent,
 				{
 					data: { item: record },
+					panelClass: 'dialog',
+					height: 'auto',
+				},
+			);
+		});
+	});
+
+	describe('openCoordinateDialog', () => {
+		it('should open the coordinate picker on the item location', () => {
+			const record = new RecordVO({
+				recordId: 123,
+				LocnVO: { latitude: 38.70786, longitude: -9.400139 },
+			});
+
+			service.openCoordinateDialog(record);
+
+			expect(dialogService.open).toHaveBeenCalledOnceWith(
+				CoordinatePickerComponent,
+				{
+					data: { location: record.LocnVO },
 					panelClass: 'dialog',
 					height: 'auto',
 				},

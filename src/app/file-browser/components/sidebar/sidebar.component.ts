@@ -52,6 +52,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 	readonly originalFormatLabel = getFileFormatLabel(FileFormat.Original);
 
 	showEdtfDatePicker: boolean;
+	showUncertainLocations: boolean;
 
 	displayTimeObject: DateTimeModel | null = null;
 
@@ -112,6 +113,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 	) {
 		this.currentArchive = this.accountService.getArchive();
 		this.showEdtfDatePicker = this.feature.isEnabled('edtf-date');
+		this.showUncertainLocations = this.feature.isEnabled('uncertain-locations');
 
 		this.subscriptions.push(
 			this.dataService.selectedItems$().subscribe(async (selectedItems) => {
@@ -295,6 +297,10 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 
 	onLocationClick() {
 		this.editService.openLocationDialog(this.selectedItem);
+	}
+
+	onCoordinatesMapRequested() {
+		this.editService.openCoordinateDialog(this.selectedItem);
 	}
 
 	onShareClick() {
