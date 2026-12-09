@@ -8,6 +8,10 @@ import angular from 'angular-eslint';
 import love from 'eslint-config-love';
 import prettier from 'eslint-config-prettier';
 
+const importResolverForTypeScriptFiles = {
+	'import/resolver': { node: { extensions: ['.ts', '.js'] } },
+};
+
 const compat = new FlatCompat({
 	recommendedConfig: js.configs.recommended,
 	allConfig: js.configs.all,
@@ -237,6 +241,99 @@ export default typescriptEslint.config([
 			'operator-assignment': 'off',
 			'prefer-object-has-own': 'off',
 			'prefer-arrow-callback': 'off',
+		},
+	},
+	{
+		files: ['src/app/vision/**/*.ts'],
+		ignores: ['src/app/vision/core/legacy/**'],
+		settings: importResolverForTypeScriptFiles,
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'@announcement/*',
+								'@apps/*',
+								'@auth/*',
+								'@core/*',
+								'@embed/*',
+								'@fileBrowser/*',
+								'@models',
+								'@models/*',
+								'@onboarding/*',
+								'@pledge/*',
+								'@public/*',
+								'@root/*',
+								'@search',
+								'@search/*',
+								'@share-preview/*',
+								'@shared/*',
+								'@shares/*',
+							],
+							message:
+								'Vision code reaches the old app only through src/app/vision/core/legacy.',
+						},
+					],
+				},
+			],
+			'import/no-restricted-paths': [
+				'error',
+				{
+					zones: [
+						{
+							target: './src/app/vision',
+							from: './src',
+							except: ['./app/vision'],
+							message:
+								'Vision code reaches the old app only through src/app/vision/core/legacy.',
+						},
+					],
+				},
+			],
+		},
+	},
+	{
+		files: ['src/**/*.ts'],
+		ignores: ['src/app/vision/**'],
+		settings: importResolverForTypeScriptFiles,
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'@root/app/vision/**',
+								'!@root/app/vision/vision-entry-points',
+								'!@root/app/vision/vision.routes',
+								'!@root/app/vision/core/feature-flags/require-vision-feature-flag.guard',
+							],
+							message:
+								'The old app may only use the vision entry points, routes and feature flag guard.',
+						},
+					],
+				},
+			],
+			'import/no-restricted-paths': [
+				'error',
+				{
+					zones: [
+						{
+							target: './src',
+							from: './src/app/vision',
+							except: [
+								'./vision-entry-points.ts',
+								'./vision.routes.ts',
+								'./core/feature-flags/require-vision-feature-flag.guard.ts',
+							],
+							message:
+								'The old app may only use the vision entry points, routes and feature flag guard.',
+						},
+					],
+				},
+			],
 		},
 	},
 	{
