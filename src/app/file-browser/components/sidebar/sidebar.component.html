@@ -146,11 +146,21 @@
 				</div>
 			}
 		}
-		<pr-sidebar-location
-			[location]="selectedItem.LocnVO"
-			[canEdit]="canEdit"
-			(editRequested)="onLocationClick()"
-		/>
+		@if (showUncertainLocations) {
+			<pr-sidebar-uncertain-location
+				[location]="selectedItem.LocnVO"
+				[canEdit]="canEdit"
+				(coordinatesChange)="onCoordinatesChange($event)"
+				(coordinatesMapRequested)="onCoordinatesMapRequested()"
+				(placeRequested)="onLocationClick()"
+			/>
+		} @else {
+			<pr-sidebar-location
+				[location]="selectedItem.LocnVO"
+				[canEdit]="canEdit"
+				(editRequested)="onLocationClick()"
+			/>
+		}
 		<div class="sidebar-item">
 			<div class="sidebar-item-content">
 				<div class="sidebar-detail">

@@ -12,6 +12,7 @@ import { DataStatus } from '@models/data-status.enum';
 import { getOriginalFileExtension } from '@models/record-preview-state';
 import { FileFormat, getFileFormatLabel } from '@models/file-vo';
 import { EditService } from '@core/services/edit/edit.service';
+import { Coordinates } from '@shared/utilities/coordinates';
 import { AccountService } from '@shared/services/account/account.service';
 
 import type { KeysOfType } from '@shared/utilities/keysoftype';
@@ -52,6 +53,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 	readonly originalFormatLabel = getFileFormatLabel(FileFormat.Original);
 
 	showEdtfDatePicker: boolean;
+	showUncertainLocations: boolean;
 
 	displayTimeObject: DateTimeModel | null = null;
 
@@ -112,6 +114,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 	) {
 		this.currentArchive = this.accountService.getArchive();
 		this.showEdtfDatePicker = this.feature.isEnabled('edtf-date');
+		this.showUncertainLocations = this.feature.isEnabled('uncertain-locations');
 
 		this.subscriptions.push(
 			this.dataService.selectedItems$().subscribe(async (selectedItems) => {
@@ -295,6 +298,14 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 
 	onLocationClick() {
 		this.editService.openLocationDialog(this.selectedItem);
+	}
+
+	async onCoordinatesChange(coordinates: Coordinates | null) {
+		await this.editService.saveItemCoordinates(this.selectedItem, coordinates);
+	}
+
+	async onCoordinatesMapRequested() {
+		await this.editService.openCoordinateDialog(this.selectedItem);
 	}
 
 	onShareClick() {

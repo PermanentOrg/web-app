@@ -1,0 +1,28 @@
+@use 'variables' as *;
+
+:host {
+	display: block;
+	padding: $grid-unit * 0.5 $grid-unit;
+}
+
+label {
+	font-weight: 600;
+	margin-bottom: $grid-unit * 0.5;
+}
+
+.pr-sidebar-uncertain-location-map {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+
+	&:disabled {
+		cursor: default;
+	}
+}
+
+.pr-sidebar-uncertain-location-empty {
+	color: $text-muted;
+}
