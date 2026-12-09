@@ -11,3 +11,14 @@
 		(add)="placeRequested.emit()"
 	/>
 }
+@if (areCoordinatesSaved()) {
+	<button
+		type="button"
+		class="pr-sidebar-uncertain-location-map"
+		aria-label="Choose coordinates on map"
+		[disabled]="!canEdit()"
+		(click)="coordinatesMapRequested.emit()"
+	>
+		<pr-static-map [location]="location()" />
+	</button>
+}

@@ -91,6 +91,38 @@ describe('SidebarUncertainLocationComponent', () => {
 		);
 	});
 
+	it('should show a map of saved coordinates', () => {
+		render({ ...LISBON }, true);
+
+		expect(query('pr-static-map')).not.toBeNull();
+	});
+
+	it('should leave out the map without coordinates, even with an address', () => {
+		render({ city: 'Lisbon' }, true);
+
+		expect(query('pr-static-map')).toBeNull();
+	});
+
+	it('should ask to choose coordinates on the map when the map is clicked', () => {
+		let mapRequests = 0;
+		fixture.componentInstance.coordinatesMapRequested.subscribe(
+			() => (mapRequests += 1),
+		);
+		render({ ...LISBON }, true);
+
+		click('.pr-sidebar-uncertain-location-map');
+
+		expect(mapRequests).toBe(1);
+	});
+
+	it('should keep the map out of reach of someone who cannot edit', () => {
+		render({ ...LISBON }, false);
+
+		expect(
+			query<HTMLButtonElement>('.pr-sidebar-uncertain-location-map').disabled,
+		).toBeTrue();
+	});
+
 	it('should pass on coordinates typed into the sidebar', () => {
 		const changes: Array<Coordinates | null> = [];
 		fixture.componentInstance.coordinatesChange.subscribe((coordinates) =>
