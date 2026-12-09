@@ -17,6 +17,20 @@ describe('SidebarUncertainLocationComponent', () => {
 	const query = <T extends HTMLElement>(selector: string): T =>
 		fixture.nativeElement.querySelector(selector);
 
+	const prompts = (): HTMLElement[] =>
+		Array.from(fixture.nativeElement.querySelectorAll('pr-sidebar-add-prompt'));
+
+	const promptLabels = (): string[] =>
+		prompts().map((prompt) => prompt.textContent.trim());
+
+	const clickPrompt = (label: string): void => {
+		prompts()
+			.find((prompt) => prompt.textContent.trim() === label)
+			.querySelector('button')
+			.click();
+		fixture.detectChanges();
+	};
+
 	const click = (selector: string): void => {
 		query<HTMLButtonElement>(selector).click();
 		fixture.detectChanges();
@@ -30,12 +44,46 @@ describe('SidebarUncertainLocationComponent', () => {
 		fixture = TestBed.createComponent(SidebarUncertainLocationComponent);
 	});
 
-	it('should invite an editor to add coordinates', () => {
+	it('should invite an editor to add coordinates and a place', () => {
 		render(null, true);
 
-		expect(query('pr-sidebar-add-prompt').textContent).toContain(
+		expect(promptLabels()).toEqual([
 			'Add coordinates…',
+			'Add a place or address…',
+		]);
+	});
+
+	it('should keep inviting an editor to add a place once coordinates are saved', () => {
+		render({ ...LISBON }, true);
+
+		expect(promptLabels()).toEqual(['Add a place or address…']);
+	});
+
+	it('should keep the place prompt once a place is saved, to reopen it', () => {
+		render({ city: 'Lisbon' }, true);
+
+		expect(promptLabels()).toEqual([
+			'Add coordinates…',
+			'Add a place or address…',
+		]);
+	});
+
+	it('should invite someone who cannot edit to add nothing', () => {
+		render(null, false);
+
+		expect(promptLabels()).toEqual([]);
+	});
+
+	it('should ask for a place when the place prompt is clicked', () => {
+		let placeRequests = 0;
+		fixture.componentInstance.placeRequested.subscribe(
+			() => (placeRequests += 1),
 		);
+		render(null, true);
+
+		clickPrompt('Add a place or address…');
+
+		expect(placeRequests).toBe(1);
 	});
 
 	it('should show saved coordinates', () => {
@@ -52,7 +100,7 @@ describe('SidebarUncertainLocationComponent', () => {
 			changes.push(coordinates),
 		);
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 		const input = query<HTMLInputElement>('.pr-sidebar-coordinates-input');
 		input.value = '38.70786, -9.400139';
 		input.dispatchEvent(new Event('input'));
@@ -69,7 +117,7 @@ describe('SidebarUncertainLocationComponent', () => {
 			() => (mapRequests += 1),
 		);
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 
 		click('.pr-sidebar-coordinates-map');
 
@@ -78,7 +126,7 @@ describe('SidebarUncertainLocationComponent', () => {
 
 	it('should stop editing coordinates when another item is selected', () => {
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 
 		fixture.componentRef.setInput('itemId', 2);
 		fixture.detectChanges();
