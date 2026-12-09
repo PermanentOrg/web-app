@@ -5,3 +5,9 @@
 	(coordinatesChange)="coordinatesChange.emit($event)"
 	(mapRequested)="coordinatesMapRequested.emit()"
 />
+@if (canEdit() && !isPlaceOrAddressSaved()) {
+	<pr-sidebar-add-prompt
+		label="Add a place or address…"
+		(add)="placeRequested.emit()"
+	/>
+}

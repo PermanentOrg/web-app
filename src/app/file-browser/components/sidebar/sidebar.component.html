@@ -152,6 +152,7 @@
 				[canEdit]="canEdit"
 				(coordinatesChange)="onCoordinatesChange($event)"
 				(coordinatesMapRequested)="onCoordinatesMapRequested()"
+				(placeRequested)="onLocationClick()"
 			/>
 		} @else {
 			<pr-sidebar-location
