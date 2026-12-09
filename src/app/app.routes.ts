@@ -11,6 +11,11 @@ import { SecretsService } from '@shared/services/secrets/secrets.service';
 import { DialogConfig } from '@angular/cdk/dialog';
 import { FolderVO, RecordVO } from './models';
 import { DialogComponent } from './dialog-cdk/dialog-cdk.service';
+import { requireVisionFeatureFlag } from './vision/core/feature-flags/require-vision-feature-flag.guard';
+import {
+	VISION_DASHBOARD_FEATURE_FLAG,
+	VISION_DASHBOARD_ROUTE_PATH,
+} from './vision/vision-entry-points';
 
 export interface RouteData {
 	title?: string;
@@ -149,9 +154,13 @@ const routes: RoutesWithData = [
 			{ path: 'm/embed', redirectTo: 'app/embed' },
 			{ path: 'm/pledge', redirectTo: 'app/pledge' },
 			{
-				path: 'app/v3',
+				path: VISION_DASHBOARD_ROUTE_PATH,
+				canMatch: [requireVisionFeatureFlag(VISION_DASHBOARD_FEATURE_FLAG)],
 				loadChildren: async () =>
-					await import('./v3/v3.module').then((m) => m.V3Module),
+					await import('./vision/vision.routes').then((m) => m.VISION_ROUTES),
+				data: {
+					title: 'My Dashboard',
+				},
 			},
 			{
 				path: '',
