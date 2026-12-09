@@ -94,6 +94,44 @@ describe('SidebarUncertainLocationComponent', () => {
 		);
 	});
 
+	it('should say a location is missing to someone who cannot add one', () => {
+		render(null, false);
+
+		expect(
+			query('.pr-sidebar-uncertain-location-empty').textContent.trim(),
+		).toBe('No location');
+	});
+
+	it('should not say a location is missing to an editor', () => {
+		render(null, true);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when coordinates are saved', () => {
+		render({ ...LISBON }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when a place is saved', () => {
+		render({ city: 'Lisbon' }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when only a place name is saved', () => {
+		render({ name: "Grandma's house" }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should say a location is missing when its fields are blank', () => {
+		render({ name: '   ', city: '' }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).not.toBeNull();
+	});
+
 	it('should show a map of saved coordinates', () => {
 		render({ ...LISBON }, true);
 

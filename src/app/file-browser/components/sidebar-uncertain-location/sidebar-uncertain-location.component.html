@@ -1,4 +1,7 @@
 <label>Location</label>
+@if (!canEdit() && isLocationMissing()) {
+	<span class="pr-sidebar-uncertain-location-empty">No location</span>
+}
 <pr-sidebar-coordinates
 	[location]="location()"
 	[canEdit]="canEdit()"

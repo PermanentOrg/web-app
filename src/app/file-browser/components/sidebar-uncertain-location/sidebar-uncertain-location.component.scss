@@ -22,3 +22,8 @@ label {
 		cursor: default;
 	}
 }
+
+.pr-sidebar-uncertain-location-empty {
+	display: block;
+	color: $text-muted;
+}
