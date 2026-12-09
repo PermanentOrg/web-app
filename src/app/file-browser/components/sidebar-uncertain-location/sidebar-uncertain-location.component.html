@@ -1,0 +1,7 @@
+<label>Location</label>
+<pr-sidebar-coordinates
+	[location]="location()"
+	[canEdit]="canEdit()"
+	(coordinatesChange)="coordinatesChange.emit($event)"
+	(mapRequested)="coordinatesMapRequested.emit()"
+/>

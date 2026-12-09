@@ -30,6 +30,7 @@ import { SharingDialogComponent } from './components/sharing-dialog/sharing-dial
 import { DownloadButtonComponent } from './components/download-button/download-button.component';
 import { SidebarDatePickerComponent } from './components/sidebar-date-picker/sidebar-date-picker.component';
 import { SidebarLocationComponent } from './components/sidebar-location/sidebar-location.component';
+import { SidebarUncertainLocationComponent } from './components/sidebar-uncertain-location/sidebar-uncertain-location.component';
 import { DownloadOptionsComponent } from './components/download-options/download-options.component';
 import { RecordPreviewStateComponent } from './components/record-preview-state/record-preview-state.component';
 import { RecordTypeThumbnailComponent } from './components/record-type-thumbnail/record-type-thumbnail.component';
@@ -44,6 +45,7 @@ import { RecordTypeThumbnailComponent } from './components/record-type-thumbnail
 		FontAwesomeModule,
 		SidebarDatePickerComponent,
 		SidebarLocationComponent,
+		SidebarUncertainLocationComponent,
 		RecordPreviewStateComponent,
 		DownloadOptionsComponent,
 		RecordTypeThumbnailComponent,

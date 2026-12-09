@@ -103,6 +103,8 @@ const mockDataService = {
 
 const mockEditService = {
 	openLocationDialog: (_: any) => {},
+	openCoordinateDialog: async (_: any) => {},
+	saveItemCoordinates: async (_item: any, _coordinates: any) => {},
 	saveItemVoProperty: (_item: any, _prop: any, _value: any) => {},
 	saveItemVoProperties: (_item: any, _changes: any, _whitelist: any) => {},
 };
@@ -233,6 +235,34 @@ describe('SidebarComponent', () => {
 		);
 	});
 
+	it('should save coordinates typed into the sidebar', async () => {
+		const editService = TestBed.inject(EditService);
+		spyOn(editService, 'saveItemCoordinates').and.resolveTo();
+		const coordinates = { latitude: 38.70786, longitude: -9.400139 };
+
+		component.selectedItem = new RecordVO({});
+
+		await component.onCoordinatesChange(coordinates);
+
+		expect(editService.saveItemCoordinates).toHaveBeenCalledWith(
+			component.selectedItem,
+			coordinates,
+		);
+	});
+
+	it('should open the coordinate dialog when the map is asked for', async () => {
+		const editService = TestBed.inject(EditService);
+		spyOn(editService, 'openCoordinateDialog').and.resolveTo();
+
+		component.selectedItem = new RecordVO({});
+
+		await component.onCoordinatesMapRequested();
+
+		expect(editService.openCoordinateDialog).toHaveBeenCalledWith(
+			component.selectedItem,
+		);
+	});
+
 	it('should correctly update canEdit and canShare when checkPermissions is called', () => {
 		component.selectedItem = new RecordVO({
 			accessRole: 'access.role.editor',
@@ -332,6 +362,25 @@ describe('SidebarComponent', () => {
 			enabledFixture.detectChanges();
 
 			expect(enabledFixture.componentInstance.showEdtfDatePicker).toBe(true);
+		});
+	});
+
+	describe('uncertain-locations feature flag', () => {
+		it('should set showUncertainLocations to false when the flag is disabled', () => {
+			expect(component.showUncertainLocations).toBe(false);
+		});
+
+		it('should set showUncertainLocations to true when the flag is enabled', () => {
+			spyOn(mockFeatureFlagService, 'isEnabled').and.callFake(
+				(flag: string) => flag === 'uncertain-locations',
+			);
+
+			const enabledFixture = TestBed.createComponent(SidebarComponent);
+			enabledFixture.detectChanges();
+
+			expect(enabledFixture.componentInstance.showUncertainLocations).toBe(
+				true,
+			);
 		});
 	});
 
