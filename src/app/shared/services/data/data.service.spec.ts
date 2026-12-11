@@ -88,6 +88,97 @@ describe('DataService', () => {
 		service.setCurrentFolder(testFolder);
 	});
 
+	describe('seeding thumbRefreshQueue when the current folder is set', () => {
+		const folderId = 10;
+		const buildFolderWithChildren = (children: RecordVO[]) =>
+			new FolderVO({ folderId, folder_linkId: 100, ChildItemVOs: children });
+		const buildRecord = (data: Partial<RecordVO>) =>
+			new RecordVO({
+				recordId: 1,
+				folder_linkId: 101,
+				archiveNbr: '0001-0001',
+				parentFolderId: folderId,
+				type: 'type.record.document',
+				...data,
+			});
+
+		it('should queue a record whose copy is still being prepared', () => {
+			const service = TestBed.inject(DataService);
+			const processingRecord = buildRecord({
+				thumbnail256Status: GeneratedFileStatus.Processing,
+				accessCopyStatus: GeneratedFileStatus.Processing,
+			});
+
+			service.setCurrentFolder(buildFolderWithChildren([processingRecord]));
+
+			expect(service.getThumbRefreshQueue()).toEqual([processingRecord]);
+		});
+
+		it('should queue a record whose thumbnail is still expected', () => {
+			const service = TestBed.inject(DataService);
+			const recordWithoutThumbnail = buildRecord({
+				type: 'type.record.image',
+				thumbnail256Status: GeneratedFileStatus.Processing,
+			});
+
+			service.setCurrentFolder(
+				buildFolderWithChildren([recordWithoutThumbnail]),
+			);
+
+			expect(service.getThumbRefreshQueue()).toEqual([recordWithoutThumbnail]);
+		});
+
+		it('should not queue anything when every record is finished', () => {
+			const service = TestBed.inject(DataService);
+			const finishedRecord = buildRecord({
+				type: 'type.record.image',
+				thumbnail256: 'https://example.com/thumbnail.jpg',
+				thumbnail256Status: GeneratedFileStatus.Ok,
+				accessCopyStatus: GeneratedFileStatus.Ok,
+			});
+			const failedThumbnailRecord = buildRecord({
+				folder_linkId: 102,
+				type: 'type.record.archive',
+				thumbnail256Status: GeneratedFileStatus.Failed,
+				accessCopyStatus: null,
+			});
+
+			service.setCurrentFolder(
+				buildFolderWithChildren([finishedRecord, failedThumbnailRecord]),
+			);
+
+			expect(service.getThumbRefreshQueue()).toEqual([]);
+		});
+
+		it('should not queue a record that belongs to another folder', () => {
+			const service = TestBed.inject(DataService);
+			const recordFromAnotherFolder = buildRecord({
+				parentFolderId: folderId + 1,
+				accessCopyStatus: GeneratedFileStatus.Processing,
+			});
+
+			service.setCurrentFolder(
+				buildFolderWithChildren([recordFromAnotherFolder]),
+			);
+
+			expect(service.getThumbRefreshQueue()).toEqual([]);
+		});
+
+		it('should not queue anything for a page', () => {
+			const service = TestBed.inject(DataService);
+			const processingRecord = buildRecord({
+				accessCopyStatus: GeneratedFileStatus.Processing,
+			});
+
+			service.setCurrentFolder(
+				buildFolderWithChildren([processingRecord]),
+				true,
+			);
+
+			expect(service.getThumbRefreshQueue()).toEqual([]);
+		});
+	});
+
 	it('should register an item, return the item, and unregister the item', () => {
 		const service = TestBed.inject(DataService);
 		service.setCurrentFolder(testFolder);
@@ -1006,6 +1097,89 @@ describe('DataService', () => {
 			.fetchLeanItems([record])
 			.then(() => {
 				expect(service.getThumbRefreshQueue()).not.toContain(record);
+				done();
+			})
+			.catch(done.fail);
+	});
+
+	it('should not add a lean item to thumbRefreshQueue when its thumbnail failed', (done) => {
+		const service = TestBed.inject(DataService);
+		const api = TestBed.inject(ApiService);
+		const navigateResponse = new FolderResponse(navigateMinData);
+		const currentFolder = navigateResponse.getFolderVO(true) as FolderVO;
+		service.setCurrentFolder(currentFolder);
+
+		const record = currentFolder.ChildItemVOs.find(
+			(item) => item.isRecord,
+		) as RecordVO;
+		service.registerItem(record);
+
+		spyOn(api.folder, 'getWithChildren').and.returnValue(
+			Promise.resolve({
+				isSuccessful: true,
+				getFolderVO: () => ({
+					ChildItemVOs: [
+						{
+							folder_linkId: record.folder_linkId,
+							archiveNbr: record.archiveNbr,
+							parentFolderId: currentFolder.folderId,
+							type: 'type.record.image',
+							thumbnail256Status: GeneratedFileStatus.Failed,
+						},
+					],
+				}),
+			} as unknown as FolderResponse),
+		);
+
+		service
+			.fetchLeanItems([record])
+			.then(() => {
+				expect(service.getThumbRefreshQueue()).not.toContain(record);
+				done();
+			})
+			.catch(done.fail);
+	});
+
+	it('should keep a lean item whose thumbnail failed in thumbRefreshQueue while its copy is being prepared', (done) => {
+		const service = TestBed.inject(DataService);
+		const api = TestBed.inject(ApiService);
+		const navigateResponse = new FolderResponse(navigateMinData);
+		const currentFolder = navigateResponse.getFolderVO(true) as FolderVO;
+		service.setCurrentFolder(currentFolder);
+
+		const record = currentFolder.ChildItemVOs.find(
+			(item) => item.isRecord,
+		) as RecordVO;
+		service.registerItem(record);
+
+		spyOn(api.folder, 'getWithChildren').and.returnValue(
+			Promise.resolve({
+				isSuccessful: true,
+				getFolderVO: () => ({
+					ChildItemVOs: [
+						{
+							folder_linkId: record.folder_linkId,
+							archiveNbr: record.archiveNbr,
+							parentFolderId: currentFolder.folderId,
+							type: 'type.record.document',
+							FileVOs: [
+								{
+									format: FileFormat.Original,
+									type: 'type.file.document.docx',
+								},
+							],
+							accessCopyStatus: GeneratedFileStatus.Processing,
+							thumbnail256Status: GeneratedFileStatus.Failed,
+						},
+					],
+				}),
+			} as unknown as FolderResponse),
+		);
+
+		service
+			.fetchLeanItems([record])
+			.then(() => {
+				expect(service.getThumbRefreshQueue()).toContain(record);
 				done();
 			})
 			.catch(done.fail);
