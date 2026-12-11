@@ -73,6 +73,18 @@ describe('RootFolderService', () => {
 		service = TestBed.inject(RootFolderService);
 	});
 
+	async function expectRootFolderNotFound() {
+		const rejection: unknown = await service
+			.loadRootFolder(archive)
+			.catch((error: unknown) => error);
+
+		expect(rejection).toEqual(jasmine.any(FolderResponse));
+		const rootFolderNotFound = rejection as FolderResponse;
+
+		expect(rootFolderNotFound.isSuccessful).toBeFalse();
+		expect(rootFolderNotFound.getMessage()).toBe('error.folder.lookup_root');
+	}
+
 	it('should load the root from Stela through the archive root folder id', async () => {
 		const rootFolder = await service.loadRootFolder(archive);
 
@@ -93,24 +105,18 @@ describe('RootFolderService', () => {
 			.toBeTrue();
 	});
 
-	it('should reject with the Stela error when the archive cannot be read', async () => {
-		const archiveFailure = new Error('404');
-		getRootFolderIdSpy.and.rejectWith(archiveFailure);
+	it('should reject with a root folder not found response when the archive cannot be read', async () => {
+		getRootFolderIdSpy.and.rejectWith(new Error('404'));
 
-		await expectAsync(service.loadRootFolder(archive)).toBeRejectedWith(
-			archiveFailure,
-		);
+		await expectRootFolderNotFound();
 
 		expect(getWithChildrenSpy).not.toHaveBeenCalled();
 	});
 
-	it('should reject with the Stela error when the root folder cannot be loaded', async () => {
-		const rootFolderFailure = new Error('500');
-		getWithChildrenSpy.and.rejectWith(rootFolderFailure);
+	it('should reject with a root folder not found response when the root folder cannot be loaded', async () => {
+		getWithChildrenSpy.and.rejectWith(new Error('500'));
 
-		await expectAsync(service.loadRootFolder(archive)).toBeRejectedWith(
-			rootFolderFailure,
-		);
+		await expectRootFolderNotFound();
 	});
 
 	it('should reject when Stela does not answer with an archive root', async () => {
@@ -118,7 +124,7 @@ describe('RootFolderService', () => {
 			buildFolderResponse({ ...buildStelaArchiveRoot(), type: 'private' }),
 		);
 
-		await expectAsync(service.loadRootFolder(archive)).toBeRejected();
+		await expectRootFolderNotFound();
 	});
 
 	it('should reject when Stela answers with no folder at all', async () => {
@@ -126,7 +132,7 @@ describe('RootFolderService', () => {
 			new FolderResponse({ isSuccessful: true, Results: [] }),
 		);
 
-		await expectAsync(service.loadRootFolder(archive)).toBeRejected();
+		await expectRootFolderNotFound();
 	});
 
 	['app-root', 'private-root', 'public-root'].forEach(
@@ -138,7 +144,7 @@ describe('RootFolderService', () => {
 					),
 				);
 
-				await expectAsync(service.loadRootFolder(archive)).toBeRejected();
+				await expectRootFolderNotFound();
 			});
 		},
 	);
@@ -158,7 +164,7 @@ describe('RootFolderService', () => {
 				),
 			);
 
-			await expectAsync(service.loadRootFolder(archive)).toBeRejected();
+			await expectRootFolderNotFound();
 		});
 	});
 });

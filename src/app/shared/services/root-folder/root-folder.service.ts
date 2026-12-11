@@ -7,6 +7,7 @@ import {
 	isArchiveRootFolder,
 } from '@models/folder-type';
 import { ApiService } from '@shared/services/api/api.service';
+import { FolderResponse } from '@shared/services/api/folder.repo';
 
 function hasNavigableIds(folder: FolderVO | undefined): boolean {
 	return !!folder?.folderId && !!folder.folder_linkId && !!folder.archiveNbr;
@@ -31,6 +32,19 @@ export class RootFolderService {
 	constructor(private api: ApiService) {}
 
 	public async loadRootFolder(archive: ArchiveVO): Promise<FolderVO> {
+		try {
+			return await this.loadCompleteRootFolderFromStela(archive);
+		} catch {
+			throw new FolderResponse({
+				isSuccessful: false,
+				Results: [{ message: ['error.folder.lookup_root'] }],
+			});
+		}
+	}
+
+	private async loadCompleteRootFolderFromStela(
+		archive: ArchiveVO,
+	): Promise<FolderVO> {
 		const rootFolderId = await this.api.archive.getRootFolderId(
 			archive.archiveId,
 		);
