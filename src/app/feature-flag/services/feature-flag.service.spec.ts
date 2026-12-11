@@ -6,9 +6,18 @@ import { FeatureFlagService } from './feature-flag.service';
 
 class MockFeatureFlagApi implements FeatureFlagApi {
 	public flags: FeatureFlag[] = [];
+	private resolveFeatureFlagsRequest: () => void = () => {};
+	private readonly featureFlagsRequest = new Promise<void>((resolve) => {
+		this.resolveFeatureFlagsRequest = resolve;
+	});
 
 	public async getFeatureFlags(): Promise<FeatureFlag[]> {
+		await this.featureFlagsRequest;
 		return this.flags;
+	}
+
+	public answerFeatureFlagsRequest(): void {
+		this.resolveFeatureFlagsRequest();
 	}
 }
 
@@ -60,6 +69,7 @@ describe('FeatureFlagService', () => {
 
 	it('should fetch from the API on init', async () => {
 		mockApi.flags = [{ name: 'api0', globallyEnabled: true }, { name: 'api1' }];
+		mockApi.answerFeatureFlagsRequest();
 		await service.fetchFromApi();
 
 		expect(service.isEnabled('api0')).toBeTrue();
@@ -69,9 +79,27 @@ describe('FeatureFlagService', () => {
 	it('should fetch from Secrets on local environment', async () => {
 		secrets.set('TEST', 'true');
 		secrets.set('TEST2', '');
+		mockApi.answerFeatureFlagsRequest();
 		await service.fetchFromApi();
 
 		expect(service.isEnabled('TEST')).toBeTrue();
 		expect(service.isEnabled('TEST2')).toBeFalse();
+	});
+
+	it('should only be ready once the flags from the API have arrived', async () => {
+		mockApi.flags = [{ name: 'arrives-later', globallyEnabled: true }];
+		let isReady = false;
+		const readiness = service.whenReady().then(() => {
+			isReady = true;
+		});
+		await Promise.resolve();
+
+		expect(isReady).toBeFalse();
+		expect(service.isEnabled('arrives-later')).toBeFalse();
+
+		mockApi.answerFeatureFlagsRequest();
+		await readiness;
+
+		expect(service.isEnabled('arrives-later')).toBeTrue();
 	});
 });

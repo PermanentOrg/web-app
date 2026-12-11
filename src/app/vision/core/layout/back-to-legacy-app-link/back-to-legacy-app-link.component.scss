@@ -1,0 +1,23 @@
+@use '@angular/material' as mat;
+
+:host {
+	display: inline-flex;
+	flex: 0 0 auto;
+	white-space: nowrap;
+
+	@include mat.button-overrides(
+		(
+			outlined-container-height: 31px,
+			outlined-container-shape: 4px,
+			outlined-horizontal-padding: 8px,
+			outlined-outline-width: 1px,
+			outlined-outline-color: var(--pv-color-blue-900),
+			outlined-label-text-color: var(--pv-color-blue-900),
+			outlined-label-text-font: var(--pv-font-family),
+			outlined-label-text-weight: var(--pv-font-weight-medium),
+			outlined-label-text-size: 14px,
+			outlined-label-text-tracking: 0,
+			outlined-state-layer-color: var(--pv-color-blue-900),
+		)
+	);
+}

@@ -1,0 +1,37 @@
+<button
+	class="navigation-account-menu__trigger"
+	type="button"
+	aria-label="Account menu"
+	[matMenuTriggerFor]="accountMenu"
+>
+	<span class="navigation-account-menu__avatar">
+		<fa-icon [icon]="avatarIcon" aria-hidden="true"></fa-icon>
+	</span>
+	<span class="navigation-account-menu__identity">
+		<span class="navigation-account-menu__name">{{ displayName() }}</span>
+		@if (emailAddress(); as visibleEmailAddress) {
+			<span class="navigation-account-menu__email">{{
+				visibleEmailAddress
+			}}</span>
+		}
+	</span>
+	<fa-icon
+		class="navigation-account-menu__caret"
+		[icon]="caretIcon"
+		aria-hidden="true"
+	></fa-icon>
+</button>
+<mat-menu
+	#accountMenu="matMenu"
+	yPosition="above"
+	class="pr-vision-theme pr-vision-account-menu-panel"
+>
+	<a mat-menu-item [routerLink]="accountSettingsLink()">
+		<fa-icon
+			class="navigation-account-menu__item-icon"
+			[icon]="accountSettingsIcon"
+			aria-hidden="true"
+		></fa-icon>
+		<span>Account settings</span>
+	</a>
+</mat-menu>

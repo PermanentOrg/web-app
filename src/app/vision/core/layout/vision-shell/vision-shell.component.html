@@ -1,0 +1,103 @@
+<mat-sidenav-container class="vision-shell">
+	<mat-sidenav
+		#navigationDrawer
+		class="vision-shell__navigation"
+		[mode]="isHandsetLayout() ? 'over' : 'side'"
+		[opened]="!isHandsetLayout()"
+	>
+		<div class="vision-shell__navigation-layout">
+			<div class="vision-shell__brand">
+				<img
+					class="vision-shell__brand-logo"
+					src="assets/img/logo/permanent-mark.png"
+					width="40"
+					height="30"
+					alt=""
+				/>
+				<span class="vision-shell__brand-name">Permanent.org</span>
+			</div>
+			<hr
+				class="vision-shell__navigation-divider vision-shell__navigation-divider--below-brand"
+			/>
+			<mat-nav-list
+				class="vision-shell__navigation-list"
+				aria-label="Main navigation"
+			>
+				@for (
+					navigationLink of mainNavigationLinks;
+					track navigationLink.label
+				) {
+					@switch (navigationLink.kind) {
+						@case ('vision-page') {
+							<a
+								mat-list-item
+								[routerLink]="navigationLink.inAppLink"
+								routerLinkActive
+								#visionPageLinkState="routerLinkActive"
+								[activated]="visionPageLinkState.isActive"
+								(click)="closeNavigationDrawerOnHandset(navigationDrawer)"
+							>
+								<fa-icon
+									matListItemIcon
+									[icon]="navigationLink.icon"
+									aria-hidden="true"
+								></fa-icon>
+								<span matListItemTitle>{{ navigationLink.label }}</span>
+							</a>
+						}
+						@case ('legacy-page') {
+							<a mat-list-item [routerLink]="navigationLink.inAppLink">
+								<fa-icon
+									matListItemIcon
+									[icon]="navigationLink.icon"
+									aria-hidden="true"
+								></fa-icon>
+								<span matListItemTitle>{{ navigationLink.label }}</span>
+							</a>
+						}
+						@case ('external-page') {
+							<a
+								mat-list-item
+								[href]="navigationLink.externalHref"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<fa-icon
+									matListItemIcon
+									[icon]="navigationLink.icon"
+									aria-hidden="true"
+								></fa-icon>
+								<span matListItemTitle>{{ navigationLink.label }}</span>
+							</a>
+						}
+					}
+				}
+			</mat-nav-list>
+			<hr class="vision-shell__navigation-divider" />
+			<pr-vision-navigation-account-menu
+				[currentAccountLoadState]="
+					currentAccountFacade.currentAccountLoadState()
+				"
+				[accountSettingsLink]="accountSettingsLink"
+			/>
+		</div>
+	</mat-sidenav>
+	<mat-sidenav-content class="vision-shell__content">
+		@if (isHandsetLayout()) {
+			<mat-toolbar class="vision-shell__toolbar">
+				<button
+					matIconButton
+					type="button"
+					aria-label="Open navigation menu"
+					(click)="navigationDrawer.open()"
+				>
+					<fa-icon [icon]="openNavigationMenuIcon" aria-hidden="true"></fa-icon>
+				</button>
+				<span class="vision-shell__toolbar-title">Permanent.org</span>
+			</mat-toolbar>
+		}
+		<main class="vision-shell__main">
+			<router-outlet />
+		</main>
+	</mat-sidenav-content>
+</mat-sidenav-container>

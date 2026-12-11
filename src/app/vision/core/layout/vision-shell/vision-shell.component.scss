@@ -1,0 +1,117 @@
+@use '@angular/material' as mat;
+
+:host {
+	display: block;
+	height: 100vh;
+}
+
+.vision-shell {
+	height: 100%;
+	background: var(--pv-color-page-background);
+}
+
+.vision-shell__navigation {
+	width: var(--pv-navigation-width);
+	background: var(--pv-gradient-navigation);
+	border-right: none;
+	border-radius: 0;
+}
+
+.vision-shell__navigation-layout {
+	display: flex;
+	flex-direction: column;
+	gap: var(--pv-navigation-gap);
+	box-sizing: border-box;
+	min-height: 100%;
+	padding: var(--pv-navigation-padding);
+}
+
+.vision-shell__brand {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	height: 48px;
+}
+
+.vision-shell__brand-logo {
+	width: 40px;
+	height: 30px;
+}
+
+.vision-shell__brand-name {
+	font: var(--pv-font-body-medium);
+	color: var(--pv-color-brand-orange);
+}
+
+.vision-shell__navigation-divider {
+	width: 100%;
+	margin: 0;
+	border: none;
+	border-top: var(--pv-navigation-divider-width) solid var(--pv-color-white-16);
+	opacity: 1;
+}
+
+.vision-shell__navigation-divider--below-brand {
+	margin-block: 8px;
+}
+
+// Rows are 48px tall with no gap, which keeps Figma's 24px label + 24px gap rhythm.
+.vision-shell__navigation-list {
+	flex: 1;
+	margin: -12px 0;
+	padding: 0;
+
+	@include mat.list-overrides(
+		(
+			list-item-one-line-container-height: 48px,
+			list-item-container-shape: 8px,
+			list-item-label-text-font: var(--pv-font-family),
+			list-item-label-text-size: 14px,
+			list-item-label-text-weight: var(--pv-font-weight-regular),
+			list-item-label-text-line-height: 24px,
+			list-item-label-text-tracking: 0,
+			list-item-label-text-color: var(--pv-color-blue-200),
+			list-item-hover-label-text-color: var(--pv-color-white),
+			list-item-focus-label-text-color: var(--pv-color-white),
+			list-item-leading-icon-color: var(--pv-color-white),
+			list-item-hover-leading-icon-color: var(--pv-color-white),
+			list-item-leading-icon-size: 20px,
+			list-item-leading-icon-start-space: 10px,
+			list-item-leading-icon-end-space: 26px,
+			active-indicator-color: var(--pv-color-white-8),
+			active-indicator-shape: 8px,
+			list-item-hover-state-layer-color: var(--pv-color-white),
+			list-item-focus-state-layer-color: var(--pv-color-white),
+		)
+	);
+
+	fa-icon {
+		font-size: 18px;
+		text-align: center;
+	}
+}
+
+.vision-shell__toolbar {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	gap: 8px;
+	background: var(--pv-gradient-navigation);
+	color: var(--pv-color-white);
+
+	button {
+		color: var(--pv-color-white);
+	}
+}
+
+.vision-shell__toolbar-title {
+	font: var(--pv-font-body-medium);
+}
+
+.vision-shell__main {
+	padding: 40px;
+
+	@media (width < 960px) {
+		padding: 24px 16px;
+	}
+}

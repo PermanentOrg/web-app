@@ -1,0 +1,37 @@
+<mat-card class="widget-card" appearance="raised">
+	<header class="widget-card__header">
+		<span class="widget-card__icon-badge">
+			<fa-icon [icon]="icon()" aria-hidden="true"></fa-icon>
+		</span>
+		<div class="widget-card__heading-group">
+			<h2 class="widget-card__heading">{{ heading() }}</h2>
+			@if (subheading()) {
+				<p class="widget-card__subheading">{{ subheading() }}</p>
+			}
+		</div>
+	</header>
+	<div class="widget-card__divider"></div>
+	@switch (loadStatus()) {
+		@case ('loading') {
+			<mat-progress-bar
+				mode="indeterminate"
+				[attr.aria-label]="'Loading ' + heading()"
+			/>
+		}
+		@case ('error') {
+			<div class="widget-card__error" role="alert">
+				<p>{{ errorMessage() }}</p>
+				<button
+					matButton="outlined"
+					type="button"
+					(click)="retryRequested.emit()"
+				>
+					Try again
+				</button>
+			</div>
+		}
+		@case ('ready') {
+			<ng-content />
+		}
+	}
+</mat-card>

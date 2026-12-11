@@ -1,0 +1,26 @@
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	max-width: 1152px;
+}
+
+.dashboard-page__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.dashboard-page__title {
+	margin: 0;
+	font: var(--pv-font-body-medium);
+	color: var(--pv-color-blue-900);
+}
+
+.dashboard-page__widgets {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	align-items: start;
+	gap: 24px;
+}
