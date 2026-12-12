@@ -865,12 +865,35 @@ describe('FileListItemComponent', () => {
 			expect(tryAgainButton().textContent.trim()).toBe('Try again');
 		});
 
-		it('is not shown to someone who cannot edit the record', () => {
+		it('is shown to someone who can only view the record', () => {
 			component.canEdit = false;
+			fixture.detectChanges();
+
+			expect(tryAgainButton().textContent.trim()).toBe('Try again');
+		});
+
+		it('is not shown in a public archive', () => {
+			component.isPublicArchive = true;
 			fixture.detectChanges();
 
 			expect(tryAgainButton()).toBeUndefined();
 			expect(shownProcessingStatus()).toBe("Couldn't convert");
+		});
+
+		it('is not shown in an unlisted share preview', async () => {
+			const router = TestBed.inject(Router);
+			(router.routerState.snapshot as any).url = '/share/test';
+			spyOn(TestBed.inject(ShareLinksService), 'isUnlistedShare').and.resolveTo(
+				true,
+			);
+			component.ngOnDestroy();
+			await component.ngOnInit();
+			fixture.detectChanges();
+
+			expect(tryAgainButton()).toBeUndefined();
+			expect(shownProcessingStatus()).toBe("Couldn't convert");
+
+			(router.routerState.snapshot as any).url = '/';
 		});
 
 		it('asks stela to reprocess the record', async () => {
