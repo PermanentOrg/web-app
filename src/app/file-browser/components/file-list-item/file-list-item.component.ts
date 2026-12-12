@@ -290,7 +290,11 @@ export class FileListItemComponent
 	}
 
 	get canRetryConversion(): boolean {
-		return this.hasFailedConversion && this.canEdit;
+		return this.hasFailedConversion && !this.isInPublicView;
+	}
+
+	private get isInPublicView(): boolean {
+		return this.isPublicArchive || this.isInSharePreview;
 	}
 
 	public async retryConversion(event: Event): Promise<void> {
