@@ -36,7 +36,18 @@
 <pr-announcement></pr-announcement>
 <pr-android-app-notify></pr-android-app-notify>
 <div class="nav-second-row">
-	<pr-breadcrumbs [darkText]="true" [large]="true"></pr-breadcrumbs>
+	<pr-breadcrumbs
+		[darkText]="true"
+		[large]="true"
+		[singleLine]="true"
+	></pr-breadcrumbs>
+	@if (canShowNewAppLink(rightMenu.currentFolder)) {
+		<a
+			class="btn btn-sm btn-outline-primary new-app-link"
+			[routerLink]="visionDashboardUrl"
+			>Try out the new app</a
+		>
+	}
 	<div class="sidebar-align">
 		<pr-upload-button class="full-width" #uploadButton></pr-upload-button>
 		<div

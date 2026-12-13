@@ -1,0 +1,33 @@
+<pr-vision-widget-card
+	[icon]="checklistIcon"
+	[heading]="checklistHeadline().heading"
+	[subheading]="checklistHeadline().subheading"
+	[loadStatus]="checklistLoadState().status"
+	errorMessage="We couldn't load your checklist."
+	(retryRequested)="retryRequested.emit()"
+>
+	<ul class="checklist">
+		@for (
+			checklistItem of checklistItemsCompletedFirst();
+			track checklistItem.id
+		) {
+			<li
+				class="checklist__item"
+				[class.checklist__item--completed]="checklistItem.completed"
+			>
+				<fa-icon
+					class="checklist__item-icon"
+					[icon]="checklistItem.icon"
+					aria-hidden="true"
+				></fa-icon>
+				<span class="checklist__item-title">{{ checklistItem.title }}</span>
+				@if (checklistItem.completed) {
+					<span class="checklist__done-badge">
+						<fa-icon [icon]="completedIcon" aria-hidden="true"></fa-icon>
+						<span class="visually-hidden">Done</span>
+					</span>
+				}
+			</li>
+		}
+	</ul>
+</pr-vision-widget-card>

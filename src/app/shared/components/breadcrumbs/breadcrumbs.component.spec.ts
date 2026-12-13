@@ -54,6 +54,24 @@ describe('BreadcrumbsComponent', () => {
 		expect(component).toBeTruthy();
 	});
 
+	it('should only keep the breadcrumbs on one line when asked to', async () => {
+		await init();
+		const breadcrumbsElement: HTMLElement =
+			fixture.nativeElement.querySelector('.breadcrumbs');
+
+		expect(
+			breadcrumbsElement.classList.contains('breadcrumbs-single-line'),
+		).toBeFalse();
+
+		component.singleLine = true;
+		fixture.changeDetectorRef.markForCheck();
+		fixture.detectChanges();
+
+		expect(
+			breadcrumbsElement.classList.contains('breadcrumbs-single-line'),
+		).toBeTrue();
+	});
+
 	it('should update the current folder when dataService is updated', async () => {
 		await init();
 

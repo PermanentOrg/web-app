@@ -1,0 +1,108 @@
+@use '@angular/material' as mat;
+
+:host {
+	display: block;
+}
+
+.archive-list {
+	margin: -8px -12px;
+	padding: 0;
+
+	@include mat.list-overrides(
+		(
+			active-indicator-shape: 8px,
+			list-item-two-line-container-height: 64px,
+			list-item-leading-avatar-size: 40px,
+			list-item-leading-avatar-shape: 6px,
+			list-item-leading-avatar-color: transparent,
+			list-item-hover-state-layer-color: var(--pv-color-blue-900),
+			list-item-label-text-color: var(--pv-color-blue-900),
+			list-item-hover-label-text-color: var(--pv-color-blue-900),
+			list-item-focus-label-text-color: var(--pv-color-blue-900),
+			list-item-supporting-text-color: var(--pv-color-blue-400),
+		)
+	);
+}
+
+.archive-list__item {
+	padding-inline: 12px;
+}
+
+.archive-list__avatar {
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	border-radius: 6px;
+}
+
+.archive-list__avatar--image {
+	object-fit: cover;
+}
+
+.archive-list__avatar--initials {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--pv-gradient-purple-yellow);
+	font: var(--pv-font-small-medium);
+	color: var(--pv-color-white);
+
+	&::before {
+		content: '';
+		position: absolute;
+		top: 6px;
+		left: 12px;
+		width: 16px;
+		height: 2px;
+		border-radius: 6px;
+		background: var(--pv-color-white);
+	}
+}
+
+.archive-list__name {
+	font: var(--pv-font-body-regular);
+	color: var(--pv-color-blue-900);
+	overflow-wrap: anywhere;
+
+	strong {
+		font-weight: var(--pv-font-weight-medium);
+	}
+}
+
+.archive-list__meta {
+	font: var(--pv-font-small-regular);
+	color: var(--pv-color-blue-400);
+}
+
+.archive-list__empty {
+	margin: 0;
+	font: var(--pv-font-body-regular);
+	color: var(--pv-color-blue-600);
+}
+
+.archive-list__actions {
+	margin-top: 24px;
+	padding-top: 24px;
+	border-top: 1px solid var(--pv-color-blue-25);
+
+	@include mat.button-overrides(
+		(
+			filled-container-height: 56px,
+			filled-container-shape: 12px,
+			filled-container-color: transparent,
+			filled-label-text-color: var(--pv-color-white),
+			filled-label-text-font: var(--pv-font-family),
+			filled-label-text-weight: var(--pv-font-weight-medium),
+			filled-label-text-size: 14px,
+			filled-label-text-tracking: 0,
+		)
+	);
+}
+
+.archive-list__create-archive {
+	width: 100%;
+	background:
+		linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 20%)),
+		var(--pv-gradient-navigation);
+}

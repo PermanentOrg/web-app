@@ -1,0 +1,65 @@
+<pr-vision-widget-card
+	[icon]="archiveIcon"
+	heading="My archives"
+	[subheading]="ownedArchiveCountLabel()"
+	[loadStatus]="ownedArchivesLoadState().status"
+	errorMessage="We couldn't load your archives."
+	(retryRequested)="retryRequested.emit()"
+>
+	@if (displayedOwnedArchives().length === 0) {
+		<p class="archive-list__empty">You don't own any archives yet.</p>
+	} @else {
+		<mat-nav-list class="archive-list">
+			@for (
+				ownedArchive of displayedOwnedArchives();
+				track ownedArchive.archiveId
+			) {
+				<a
+					mat-list-item
+					class="archive-list__item"
+					[routerLink]="ownedArchive.openArchiveLink"
+				>
+					@if (
+						ownedArchive.displayedProfileImageUrl;
+						as displayedProfileImageUrl
+					) {
+						<img
+							matListItemAvatar
+							class="archive-list__avatar archive-list__avatar--image"
+							[src]="displayedProfileImageUrl"
+							alt=""
+							width="40"
+							height="40"
+							(error)="
+								showInitialsInsteadOfProfileImage(displayedProfileImageUrl)
+							"
+						/>
+					} @else {
+						<span
+							matListItemAvatar
+							class="archive-list__avatar archive-list__avatar--initials"
+							aria-hidden="true"
+							>{{ ownedArchive.initials }}</span
+						>
+					}
+					<span matListItemTitle class="archive-list__name">
+						The <strong>{{ ownedArchive.name }}</strong> Archive
+					</span>
+					<span matListItemLine class="archive-list__meta">
+						Created {{ ownedArchive.createdAt | date: 'mediumDate' }}
+					</span>
+				</a>
+			}
+		</mat-nav-list>
+	}
+	<div class="archive-list__actions">
+		<button
+			matButton="filled"
+			class="archive-list__create-archive"
+			type="button"
+			(click)="createArchiveRequested.emit()"
+		>
+			Create an Archive
+		</button>
+	</div>
+</pr-vision-widget-card>

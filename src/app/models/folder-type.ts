@@ -24,6 +24,11 @@ const SHARE_ROOT_FOLDER_TYPES: FolderType[] = [
 	'type.folder.root.share',
 	'share-root',
 ];
+const PRIVATE_FOLDER_TYPES: FolderType[] = [
+	...PRIVATE_ROOT_FOLDER_TYPES,
+	'type.folder.private',
+	'private',
+];
 const PUBLIC_FOLDER_TYPES: FolderType[] = [
 	...PUBLIC_ROOT_FOLDER_TYPES,
 	'type.folder.public',
@@ -60,6 +65,10 @@ export function isAppsFolder(item: ItemVO | undefined): boolean {
 
 export function isPrivateRootFolder(item: ItemVO | undefined): boolean {
 	return hasFolderType(item, PRIVATE_ROOT_FOLDER_TYPES);
+}
+
+export function isPrivateFolder(item: ItemVO | undefined): boolean {
+	return hasFolderType(item, PRIVATE_FOLDER_TYPES);
 }
 
 export function isPublicRootFolder(item: ItemVO | undefined): boolean {

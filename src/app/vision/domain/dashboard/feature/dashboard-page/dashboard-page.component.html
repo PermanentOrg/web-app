@@ -1,0 +1,14 @@
+<header class="dashboard-page__header">
+	<h1 class="dashboard-page__title">My Dashboard</h1>
+	<pr-vision-back-to-legacy-app-link />
+</header>
+<div class="dashboard-page__widgets">
+	<pr-vision-archive-list-widget
+		[ownedArchivesLoadState]="dashboardFacade.ownedArchivesLoadState()"
+		(retryRequested)="dashboardFacade.reloadOwnedArchives()"
+	/>
+	<pr-vision-checklist-widget
+		[checklistLoadState]="dashboardFacade.checklistLoadState()"
+		(retryRequested)="dashboardFacade.reloadChecklist()"
+	/>
+</div>

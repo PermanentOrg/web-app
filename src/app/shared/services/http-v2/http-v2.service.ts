@@ -9,7 +9,7 @@ import { SecretsService } from '../secrets/secrets.service';
 import { HttpV2Encoder } from './http-v2-encoder';
 
 const CSRF_KEY = 'CSRF';
-const AUTH_KEY = 'AUTH_TOKEN';
+export const AUTH_KEY = 'AUTH_TOKEN';
 
 type HttpMethod = 'post' | 'get' | 'put' | 'delete' | 'patch';
 type ResponseClass<T> = new (data: any) => T;

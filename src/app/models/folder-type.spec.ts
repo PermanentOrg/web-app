@@ -6,6 +6,7 @@ import {
 	isAppsRootFolder,
 	isArchiveRootFolder,
 	isDeprecatedFolder,
+	isPrivateFolder,
 	isPrivateRootFolder,
 	isPublicFolder,
 	isPublicRootFolder,
@@ -40,6 +41,16 @@ describe('folder type', () => {
 			predicateName: 'isPrivateRootFolder',
 			predicate: isPrivateRootFolder,
 			matchingTypes: ['type.folder.root.private', 'private-root'],
+		},
+		{
+			predicateName: 'isPrivateFolder',
+			predicate: isPrivateFolder,
+			matchingTypes: [
+				'type.folder.root.private',
+				'private-root',
+				'type.folder.private',
+				'private',
+			],
 		},
 		{
 			predicateName: 'isPublicRootFolder',
