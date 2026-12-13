@@ -1,4 +1,5 @@
 @use 'variables' as *;
+@import 'colors';
 
 :host {
 	display: block;
@@ -8,6 +9,37 @@
 label {
 	font-weight: 600;
 	margin-bottom: $grid-unit * 0.5;
+}
+
+.pr-sidebar-uncertain-location-place {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 40px;
+	color: $PR-blue-900;
+}
+
+.pr-sidebar-uncertain-location-place-value {
+	overflow-wrap: anywhere;
+}
+
+.pr-sidebar-uncertain-location-place-unknown {
+	color: $text-muted;
+}
+
+.pr-sidebar-uncertain-location-place-edit {
+	flex-shrink: 0;
+	padding: 4px;
+	border: none;
+	background: none;
+	color: $PR-blue-400;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		color: $PR-blue-900;
+	}
 }
 
 .pr-sidebar-uncertain-location-map {
