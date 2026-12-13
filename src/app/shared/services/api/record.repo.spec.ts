@@ -468,6 +468,78 @@ describe('RecordRepo', () => {
 		});
 	});
 
+	describe('updateStelaRecordLocation', () => {
+		let httpV2PatchSpy: jasmine.Spy;
+
+		const stelaRecordWithLocation = (location: unknown) => ({
+			data: {
+				recordId: 42,
+				archiveNumber: 'arch-1',
+				location,
+				files: [],
+				tags: null,
+				shares: null,
+			},
+		});
+
+		beforeEach(() => {
+			httpV2PatchSpy = spyOn(httpV2Service, 'patch');
+		});
+
+		it('should send the location to stela', async () => {
+			httpV2PatchSpy.and.returnValue(
+				of([stelaRecordWithLocation({ id: '7', city: 'Colares' })]),
+			);
+
+			await repo.updateStelaRecordLocation(new RecordVO({ recordId: 42 }), {
+				city: 'Colares',
+				precision: 'approximate',
+			});
+
+			expect(httpV2PatchSpy).toHaveBeenCalledWith('v2/records/42', {
+				location: { city: 'Colares', precision: 'approximate' },
+			});
+		});
+
+		it('should return the saved location', async () => {
+			httpV2PatchSpy.and.returnValue(
+				of([
+					stelaRecordWithLocation({
+						id: '7',
+						city: 'Colares',
+						state: 'Lisbon',
+						precision: 'unknown',
+					}),
+				]),
+			);
+
+			const saved = await repo.updateStelaRecordLocation(
+				new RecordVO({ recordId: 42 }),
+				{ precision: 'unknown' },
+			);
+
+			expect(saved).toEqual(
+				jasmine.objectContaining({
+					locnId: 7,
+					city: 'Colares',
+					adminOneName: 'Lisbon',
+					locationPrecision: 'unknown',
+				}),
+			);
+		});
+
+		it('should return no location once it is gone', async () => {
+			httpV2PatchSpy.and.returnValue(of([stelaRecordWithLocation(null)]));
+
+			const saved = await repo.updateStelaRecordLocation(
+				new RecordVO({ recordId: 42 }),
+				{ latitude: null, longitude: null },
+			);
+
+			expect(saved).toBeNull();
+		});
+	});
+
 	describe('convertStelaRecordToRecordVO', () => {
 		const baseStelaRecord = {
 			recordId: 42,

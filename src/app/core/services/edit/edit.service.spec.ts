@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import * as Testing from '@root/test/testbedConfig';
 import { cloneDeep } from 'lodash';
 import { EditService } from '@core/services/edit/edit.service';
@@ -47,6 +48,7 @@ describe('EditService', () => {
 		apiService.record = {
 			update: jasmine.createSpy('update'),
 			updateStelaRecord: jasmine.createSpy('updateStelaRecord'),
+			updateStelaRecordLocation: jasmine.createSpy('updateStelaRecordLocation'),
 			get: jasmine.createSpy('get'),
 			getRecordShareLink: jasmine.createSpy('getRecordShareLink'),
 		} as unknown as RecordRepo;
@@ -54,6 +56,7 @@ describe('EditService', () => {
 			getFolderShareLink: jasmine.createSpy('getFolderShareLink'),
 			update: jasmine.createSpy('update'),
 			updateStelaFolder: jasmine.createSpy('updateStelaFolder'),
+			updateStelaFolderLocation: jasmine.createSpy('updateStelaFolderLocation'),
 			getStelaFolderVOs: jasmine.createSpy('getStelaFolderVOs'),
 		} as unknown as FolderRepo;
 		apiService.share = {
@@ -74,6 +77,7 @@ describe('EditService', () => {
 
 		deviceService = jasmine.createSpyObj('DeviceService', ['isMobile']);
 		dialogService = jasmine.createSpyObj('DialogCdkService', ['open']);
+		dialogService.open.and.returnValue({ closed: of(undefined) } as any);
 		featureFlagService = jasmine.createSpyObj('FeatureFlagService', [
 			'isEnabled',
 		]);
@@ -726,13 +730,13 @@ describe('EditService', () => {
 	});
 
 	describe('openCoordinateDialog', () => {
-		it('should open the coordinate picker on the item location', () => {
+		it('should open the coordinate picker on the item location', async () => {
 			const record = new RecordVO({
 				recordId: 123,
 				LocnVO: { latitude: 38.70786, longitude: -9.400139 },
 			});
 
-			service.openCoordinateDialog(record);
+			await service.openCoordinateDialog(record);
 
 			expect(dialogService.open).toHaveBeenCalledOnceWith(
 				CoordinatePickerComponent,
@@ -742,6 +746,176 @@ describe('EditService', () => {
 					height: 'auto',
 				},
 			);
+		});
+	});
+
+	describe('saving a location through stela', () => {
+		const SAVED_LOCATION = { locnId: 7, city: 'Colares', latitude: 38.78 };
+
+		let messageService: MessageService;
+
+		const closeDialogWith = (result: unknown): void => {
+			dialogService.open.and.returnValue({ closed: of(result) } as any);
+		};
+
+		beforeEach(() => {
+			messageService = TestBed.inject(MessageService);
+			spyOn(messageService, 'showError');
+			(
+				apiService.record.updateStelaRecordLocation as jasmine.Spy
+			).and.resolveTo(SAVED_LOCATION);
+			(
+				apiService.folder.updateStelaFolderLocation as jasmine.Spy
+			).and.resolveTo(SAVED_LOCATION);
+			featureFlagService.isEnabled.and.callFake(
+				(flag: string) => flag === 'uncertain-locations',
+			);
+		});
+
+		it('should save the place, address and precision chosen in the modal', async () => {
+			const record = new RecordVO({ recordId: 123 });
+			closeDialogWith({
+				location: { city: 'Colares', adminOneName: 'Lisbon' },
+				qualifiers: { approximate: true, uncertain: false, unknown: false },
+			});
+
+			await service.openLocationDialog(record);
+
+			expect(apiService.record.updateStelaRecordLocation).toHaveBeenCalledWith(
+				record,
+				{
+					name: null,
+					sublocation: null,
+					city: 'Colares',
+					state: 'Lisbon',
+					postalCode: null,
+					country: null,
+					precision: 'approximate',
+				},
+			);
+		});
+
+		it('should show the saved location on the item', async () => {
+			const record = new RecordVO({ recordId: 123, locnId: 1 });
+			closeDialogWith({
+				location: { city: 'Colares' },
+				qualifiers: { approximate: false, uncertain: false, unknown: false },
+			});
+
+			await service.openLocationDialog(record);
+
+			expect(record.LocnVO).toEqual(SAVED_LOCATION);
+			expect(record.locnId).toBe(7);
+		});
+
+		it('should save a folder location to the folder', async () => {
+			const folder = new FolderVO({ folderId: 456 });
+			closeDialogWith({
+				location: { city: 'Colares' },
+				qualifiers: { approximate: false, uncertain: false, unknown: false },
+			});
+
+			await service.openLocationDialog(folder);
+
+			expect(apiService.folder.updateStelaFolderLocation).toHaveBeenCalledWith(
+				folder,
+				jasmine.objectContaining({ city: 'Colares' }),
+			);
+
+			expect(
+				apiService.record.updateStelaRecordLocation,
+			).not.toHaveBeenCalled();
+		});
+
+		it('should save nothing when the modal is cancelled', async () => {
+			closeDialogWith(undefined);
+
+			await service.openLocationDialog(new RecordVO({ recordId: 123 }));
+
+			expect(
+				apiService.record.updateStelaRecordLocation,
+			).not.toHaveBeenCalled();
+		});
+
+		it('should leave saving to the old location picker when the flag is off', async () => {
+			featureFlagService.isEnabled.and.returnValue(false);
+			closeDialogWith({ location: { city: 'Colares' } });
+
+			await service.openLocationDialog(new RecordVO({ recordId: 123 }));
+
+			expect(
+				apiService.record.updateStelaRecordLocation,
+			).not.toHaveBeenCalled();
+		});
+
+		it('should save only the coordinates chosen on the map', async () => {
+			const record = new RecordVO({
+				recordId: 123,
+				LocnVO: { city: 'Colares' },
+			});
+			closeDialogWith({
+				location: { city: 'Colares', latitude: 38.78, longitude: -9.5 },
+			});
+
+			await service.openCoordinateDialog(record);
+
+			expect(apiService.record.updateStelaRecordLocation).toHaveBeenCalledWith(
+				record,
+				{ latitude: 38.78, longitude: -9.5 },
+			);
+		});
+
+		it('should save nothing when the map is cancelled', async () => {
+			closeDialogWith(undefined);
+
+			await service.openCoordinateDialog(new RecordVO({ recordId: 123 }));
+
+			expect(
+				apiService.record.updateStelaRecordLocation,
+			).not.toHaveBeenCalled();
+		});
+
+		it('should save coordinates typed into the sidebar', async () => {
+			const record = new RecordVO({ recordId: 123 });
+
+			await service.saveItemCoordinates(record, {
+				latitude: 38.78,
+				longitude: -9.5,
+			});
+
+			expect(apiService.record.updateStelaRecordLocation).toHaveBeenCalledWith(
+				record,
+				{ latitude: 38.78, longitude: -9.5 },
+			);
+		});
+
+		it('should clear coordinates removed in the sidebar', async () => {
+			const record = new RecordVO({ recordId: 123 });
+
+			await service.saveItemCoordinates(record, null);
+
+			expect(apiService.record.updateStelaRecordLocation).toHaveBeenCalledWith(
+				record,
+				{ latitude: null, longitude: null },
+			);
+		});
+
+		it('should tell the user when the location fails to save', async () => {
+			const record = new RecordVO({
+				recordId: 123,
+				LocnVO: { city: 'Sintra' },
+			});
+			(
+				apiService.record.updateStelaRecordLocation as jasmine.Spy
+			).and.rejectWith(new Error());
+
+			await service.saveItemCoordinates(record, null);
+
+			expect(messageService.showError).toHaveBeenCalledWith({
+				message: 'There was a problem saving the location.',
+			});
+
+			expect(record.LocnVO).toEqual({ city: 'Sintra' });
 		});
 	});
 

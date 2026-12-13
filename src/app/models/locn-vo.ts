@@ -1,9 +1,10 @@
 import { BaseVOData } from '@models/base-vo';
 
-// Loose while the vocabulary is in flux: the stored values are moving to
-// `approximate-known`, `uncertain-known` and `approximate-uncertain-known`,
-// which the back end does not accept yet.
-export type LocationPrecision = string;
+export type LocationPrecision =
+	| 'unknown'
+	| 'approximate'
+	| 'uncertain'
+	| 'approximate-uncertain';
 
 export enum LocationQualifier {
 	Approximate = 'approximate',
@@ -26,6 +27,26 @@ export const DEFAULT_LOCATION_QUALIFIERS: LocationQualifierFlags = {
 	approximate: false,
 	uncertain: false,
 	unknown: false,
+};
+
+export const locationPrecisionFromQualifiers = ({
+	approximate,
+	uncertain,
+	unknown,
+}: LocationQualifierFlags): LocationPrecision | null => {
+	if (unknown) {
+		return 'unknown';
+	}
+	if (approximate && uncertain) {
+		return 'approximate-uncertain';
+	}
+	if (approximate) {
+		return 'approximate';
+	}
+	if (uncertain) {
+		return 'uncertain';
+	}
+	return null;
 };
 
 export interface LocnVOData extends BaseVOData {

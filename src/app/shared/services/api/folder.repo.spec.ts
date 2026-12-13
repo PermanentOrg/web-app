@@ -358,6 +358,34 @@ describe('Folder repo', () => {
 		});
 	});
 
+	describe('updateStelaFolderLocation', () => {
+		it('should send the location to stela', async () => {
+			httpV2Spy.patch.and.returnValue(of([{ data: mockStelaFolder }]));
+
+			await folderRepo.updateStelaFolderLocation(
+				new FolderVO({ folderId: 123 }),
+				{ latitude: 38.78, longitude: -9.5 },
+			);
+
+			expect(httpV2Spy.patch).toHaveBeenCalledWith('v2/folder/123', {
+				location: { latitude: 38.78, longitude: -9.5 },
+			});
+		});
+
+		it('should return the saved location', async () => {
+			httpV2Spy.patch.and.returnValue(of([{ data: mockStelaFolder }]));
+
+			const saved = await folderRepo.updateStelaFolderLocation(
+				new FolderVO({ folderId: 123 }),
+				{ name: 'Test Location' },
+			);
+
+			expect(saved).toEqual(
+				jasmine.objectContaining({ locnId: 1, name: 'Test Location' }),
+			);
+		});
+	});
+
 	describe('folder timestamps', () => {
 		it('should map createdAt and updatedAt onto the FolderVO', async () => {
 			const folderVO = new FolderVO({ folderId: 123 });

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { LocationQualifier, RecordVO } from '@models';
+import { LocationPrecision, LocationQualifier, RecordVO } from '@models';
 import { ProfileItemVOData } from '@models/profile-item-vo';
 import {
 	LOCATION_FIELDS,
@@ -361,7 +361,9 @@ describe('UncertainLocationPickerComponent', () => {
 	});
 
 	describe('qualifiers of a stored location', () => {
-		const openWithPrecision = async (precision: string): Promise<void> => {
+		const openWithPrecision = async (
+			precision: LocationPrecision,
+		): Promise<void> => {
 			await setUp({
 				item: new RecordVO({
 					recordId: 123,
@@ -409,7 +411,7 @@ describe('UncertainLocationPickerComponent', () => {
 		});
 
 		it('should read a place that is both approximate and uncertain', async () => {
-			await openWithPrecision('approximate-uncertain-known');
+			await openWithPrecision('approximate-uncertain');
 
 			expect(component.qualifiers()).toEqual({
 				approximate: true,
