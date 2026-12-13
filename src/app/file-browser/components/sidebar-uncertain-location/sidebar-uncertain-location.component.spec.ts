@@ -31,6 +31,9 @@ describe('SidebarUncertainLocationComponent', () => {
 		fixture.detectChanges();
 	};
 
+	const placeText = (): string =>
+		query('.pr-sidebar-uncertain-location-place-value')?.textContent.trim();
+
 	const click = (selector: string): void => {
 		query<HTMLButtonElement>(selector).click();
 		fixture.detectChanges();
@@ -59,13 +62,58 @@ describe('SidebarUncertainLocationComponent', () => {
 		expect(promptLabels()).toEqual(['Add a place or address…']);
 	});
 
-	it('should keep the place prompt once a place is saved, to reopen it', () => {
+	it('should stop inviting an editor to add a place once one is saved', () => {
 		render({ city: 'Lisbon' }, true);
 
-		expect(promptLabels()).toEqual([
-			'Add coordinates…',
-			'Add a place or address…',
-		]);
+		expect(promptLabels()).toEqual(['Add coordinates…']);
+	});
+
+	it('should show a saved place and address on one line', () => {
+		render(
+			{ name: 'Cabo da Roca', city: 'Colares', country: 'Portugal' },
+			false,
+		);
+
+		expect(placeText()).toBe('Cabo da Roca, Colares, Portugal');
+	});
+
+	it('should show a saved place alongside saved coordinates', () => {
+		render({ ...LISBON, name: 'Cabo da Roca' }, false);
+
+		expect(placeText()).toBe('Cabo da Roca');
+		expect(query('.pr-sidebar-coordinates-value')).not.toBeNull();
+		expect(query('pr-static-map')).not.toBeNull();
+	});
+
+	it('should say a place is unknown in place of its address', () => {
+		render({ city: 'Lisbon', locationPrecision: 'unknown' }, false);
+
+		expect(placeText()).toBe('Unknown place and address');
+	});
+
+	it('should say a place is unknown even with no address saved', () => {
+		render({ locationPrecision: 'unknown' }, false);
+
+		expect(placeText()).toBe('Unknown place and address');
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should ask for the place when an editor edits a saved place', () => {
+		let placeRequests = 0;
+		fixture.componentInstance.placeRequested.subscribe(
+			() => (placeRequests += 1),
+		);
+		render({ name: 'Cabo da Roca' }, true);
+
+		click('.pr-sidebar-uncertain-location-place-edit');
+
+		expect(placeRequests).toBe(1);
+	});
+
+	it('should not offer to edit a saved place to someone who cannot edit', () => {
+		render({ name: 'Cabo da Roca' }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-place-edit')).toBeNull();
 	});
 
 	it('should invite someone who cannot edit to add nothing', () => {
