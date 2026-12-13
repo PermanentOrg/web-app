@@ -1,4 +1,10 @@
-import { FolderVO, FolderVOData, ItemVO, RecordVO } from '@root/app/models';
+import {
+	FolderVO,
+	FolderVOData,
+	ItemVO,
+	LocnVOData,
+	RecordVO,
+} from '@root/app/models';
 import { BaseResponse, BaseRepo } from '@shared/services/api/base';
 import { firstValueFrom } from 'rxjs';
 import { DataStatus } from '@models/data-status.enum';
@@ -14,6 +20,7 @@ import {
 	convertStelaTagToTagVO,
 	buildTimezonePatch,
 	StelaLocation,
+	type StelaLocationInput,
 	StelaShare,
 	StelaTag,
 	type StelaRecord,
@@ -341,6 +348,19 @@ export class FolderRepo extends BaseRepo {
 		return new FolderResponse({
 			Results: [[{ FolderVO: updatedFolderVO }]],
 		});
+	}
+
+	public async updateStelaFolderLocation(
+		folderVO: FolderVO,
+		location: StelaLocationInput,
+	): Promise<LocnVOData | null> {
+		const [{ data: stelaFolder }] = await firstValueFrom(
+			this.httpV2.patch<{ data: StelaFolder }>(
+				`v2/folder/${folderVO.folderId}`,
+				{ location },
+			),
+		);
+		return convertStelaLocationToLocnVOData(stelaFolder.location);
 	}
 
 	private async getStelaFolderChildren(

@@ -80,9 +80,8 @@ export interface UncertainLocationResult {
 }
 
 /**
- * Matches on substrings because the stored vocabulary is mid-change, and a
- * place can be both approximate and uncertain. `unknown` stands alone, and no
- * other name contains it.
+ * Matches on substrings because a place can be both approximate and uncertain.
+ * `unknown` stands alone, and no other name contains it.
  */
 const toQualifierFlags = (
 	precision: LocationPrecision | undefined,

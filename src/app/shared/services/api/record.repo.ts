@@ -97,6 +97,18 @@ export interface StelaLocation {
 	countryCode?: string | null;
 	displayName?: string | null;
 }
+export type StelaLocationInput = Partial<
+	Omit<
+		StelaLocation,
+		| 'id'
+		| 'streetNumber'
+		| 'streetName'
+		| 'locality'
+		| 'county'
+		| 'countryCode'
+		| 'displayName'
+	>
+>;
 interface StelaArchive {
 	id: string;
 	archiveNumber: string;
@@ -532,9 +544,7 @@ export class RecordRepo extends BaseRepo {
 	}
 
 	public async updateStelaRecord(recordVO: RecordVO): Promise<RecordResponse> {
-		const recordId =
-			recordVO.recordId ??
-			(await this.getRecordIdByArchiveNbr(recordVO.archiveNbr));
+		const recordId = await this.resolveRecordId(recordVO);
 
 		// For now we only send displayTime and the timezone. This will evolve
 		// until we can update the whole record using this method.
@@ -563,6 +573,26 @@ export class RecordRepo extends BaseRepo {
 			isSystemUp: true,
 			Results: simulatedV1RecordResponseResults,
 		});
+	}
+
+	public async updateStelaRecordLocation(
+		recordVO: RecordVO,
+		location: StelaLocationInput,
+	): Promise<LocnVOData | null> {
+		const recordId = await this.resolveRecordId(recordVO);
+		const [{ data: stelaRecord }] = await firstValueFrom(
+			this.httpV2.patch<{ data: StelaRecord }>(`v2/records/${recordId}`, {
+				location,
+			}),
+		);
+		return convertStelaLocationToLocnVOData(stelaRecord.location);
+	}
+
+	private async resolveRecordId(recordVO: RecordVO): Promise<number> {
+		return (
+			recordVO.recordId ??
+			(await this.getRecordIdByArchiveNbr(recordVO.archiveNbr))
+		);
 	}
 
 	private getThumbnailCache(): ThumbnailCache {
