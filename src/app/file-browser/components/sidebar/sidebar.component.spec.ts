@@ -104,6 +104,7 @@ const mockDataService = {
 const mockEditService = {
 	openLocationDialog: (_: any) => {},
 	openCoordinateDialog: (_: any) => {},
+	saveItemCoordinates: async (_item: any, _coordinates: any) => {},
 	saveItemVoProperty: (_item: any, _prop: any, _value: any) => {},
 	saveItemVoProperties: (_item: any, _changes: any, _whitelist: any) => {},
 };
@@ -231,6 +232,21 @@ describe('SidebarComponent', () => {
 
 		expect(editService.openLocationDialog).toHaveBeenCalledWith(
 			component.selectedItem,
+		);
+	});
+
+	it('should save coordinates typed into the sidebar', async () => {
+		const editService = TestBed.inject(EditService);
+		spyOn(editService, 'saveItemCoordinates').and.resolveTo();
+		const coordinates = { latitude: 38.70786, longitude: -9.400139 };
+
+		component.selectedItem = new RecordVO({});
+
+		await component.onCoordinatesChange(coordinates);
+
+		expect(editService.saveItemCoordinates).toHaveBeenCalledWith(
+			component.selectedItem,
+			coordinates,
 		);
 	});
 
