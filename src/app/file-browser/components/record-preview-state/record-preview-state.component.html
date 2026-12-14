@@ -12,17 +12,28 @@
 	</div>
 	<h2 class="heading">{{ content().heading }}</h2>
 	<p class="body">{{ content().body }}</p>
-	@if (canDownload()) {
-		<button
-			type="button"
-			class="download-original"
-			(click)="downloadOriginal.emit()"
-		>
-			Download original
-			@if (fileExtension()) {
-				<span class="download-extension">{{ fileExtension() }}</span>
+	@if (canDownload() || showsRetry()) {
+		<div class="actions">
+			@if (canDownload()) {
+				<button
+					type="button"
+					class="download-original"
+					[class.secondary]="showsRetry()"
+					(click)="downloadOriginal.emit()"
+				>
+					Download original
+					@if (fileExtension()) {
+						<span class="download-extension">{{ fileExtension() }}</span>
+					}
+				</button>
 			}
-		</button>
+			@if (showsRetry()) {
+				<button type="button" class="retry" (click)="retry.emit()">
+					<fa-icon [icon]="retryIcon"></fa-icon>
+					Try again
+				</button>
+			}
+		</div>
 	}
 	<a class="help-link" [href]="content().helpLinkUrl">
 		{{ content().helpLinkText }}

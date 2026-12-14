@@ -72,7 +72,15 @@
 	color: $PR-blue-600;
 }
 
-.download-original {
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 24px;
+}
+
+.download-original,
+.retry {
 	display: flex;
 	align-items: center;
 	gap: 24px;
@@ -86,6 +94,19 @@
 	line-height: 24px;
 	color: $PR-brand-white;
 	cursor: pointer;
+}
+
+.download-original.secondary {
+	background-color: $PR-brand-white;
+	color: $PR-blue-900;
+
+	.download-extension {
+		background-color: $PR-blue-25;
+	}
+}
+
+.retry {
+	gap: 16px;
 }
 
 .download-extension {

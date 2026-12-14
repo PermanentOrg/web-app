@@ -36,8 +36,8 @@ import {
 import {
 	RecordPreviewState,
 	getOriginalFileExtension,
-	getRecordPreviewState,
 } from '@models/record-preview-state';
+import { RecordConversionService } from '@shared/services/record-conversion/record-conversion.service';
 import { ShareLinksService } from '@root/app/share-links/services/share-links.service';
 import { ApiService } from '@shared/services/api/api.service';
 import { environment } from '@root/environments/environment';
@@ -131,6 +131,7 @@ export class FileViewerComponent implements OnInit, OnDestroy {
 		private feature: FeatureFlagService,
 		private edtfService: EdtfService,
 		private editDateTimeModalService: EditDateTimeModalService,
+		private recordConversion: RecordConversionService,
 	) {
 		// store current scroll position in file list
 		this.bodyScrollTop = window.scrollY;
@@ -276,17 +277,42 @@ export class FileViewerComponent implements OnInit, OnDestroy {
 			) !== 'undefined';
 		this.isDocument = hasDocumentFile(this.currentRecord);
 		this.isWebArchive = isWebArchiveRecord(this.currentRecord);
-		this.previewState = getRecordPreviewState(this.currentRecord);
 		this.originalFileExtension = getOriginalFileExtension(this.currentRecord);
 		this.documentUrl = this.getDocumentUrl();
 		this.replayUrl = this.getReplayUrl();
 		this.setCurrentTags();
 		this.updateDisplayTimeObject();
-		this.schedulePreparingRecordRefresh();
+		this.updatePreviewState();
 	}
 
 	public get canDownload(): boolean {
 		return !this.isPublicArchive || this.allowDownloads;
+	}
+
+	public get canRetryConversion(): boolean {
+		return !this.isPublicArchive && !this.isInSharePreview;
+	}
+
+	public async retryConversion(): Promise<void> {
+		const recordToReprocess = this.currentRecord;
+		const reprocessRequest =
+			this.recordConversion.requestReprocess(recordToReprocess);
+		this.updatePreviewState();
+		await reprocessRequest;
+		if (recordToReprocess === this.currentRecord) {
+			this.updatePreviewState();
+		}
+	}
+
+	private get isInSharePreview(): boolean {
+		return !!this.route.snapshot.data?.sharePreviewView;
+	}
+
+	private updatePreviewState(): void {
+		this.previewState = this.recordConversion.getPreviewState(
+			this.currentRecord,
+		);
+		this.schedulePreparingRecordRefresh();
 	}
 
 	private schedulePreparingRecordRefresh(): void {
