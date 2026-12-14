@@ -82,7 +82,9 @@
 								[previewState]="previewState"
 								[fileExtension]="originalFileExtension"
 								[canDownload]="canDownload"
+								[canRetry]="canRetryConversion"
 								(downloadOriginal)="onDownloadClick()"
+								(retry)="retryConversion()"
 							></pr-record-preview-state>
 						}
 					</div>
