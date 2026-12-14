@@ -11,11 +11,13 @@ describe('RecordPreviewStateComponent', () => {
 		previewState: RecordPreviewState,
 		fileExtension: string | undefined = 'docx',
 		canDownload = true,
+		canRetry = false,
 	) {
 		return MockRender(RecordPreviewStateComponent, {
 			previewState,
 			fileExtension,
 			canDownload,
+			canRetry,
 		});
 	}
 
@@ -102,6 +104,49 @@ describe('RecordPreviewStateComponent', () => {
 
 			expect(helpLink.getAttribute('href')).toBe(helpLinkUrl);
 			expect(helpLink.hasAttribute('target')).toBeFalse();
+		});
+	});
+
+	describe('the try again button', () => {
+		it('is offered on the failed screen', () => {
+			render(RecordPreviewState.Failed, 'docx', true, true);
+
+			expect(textOf('.retry')).toBe('Try again');
+			expect(
+				ngMocks.find('.download-original').nativeElement.classList,
+			).toContain('secondary');
+		});
+
+		it('is not offered when the viewer does not allow it', () => {
+			render(RecordPreviewState.Failed, 'docx', true, false);
+
+			expect(ngMocks.findAll('.retry').length).toBe(0);
+			expect(
+				ngMocks.find('.download-original').nativeElement.classList,
+			).not.toContain('secondary');
+		});
+
+		it('is not offered while the copy is still being prepared', () => {
+			render(RecordPreviewState.Preparing, 'docx', true, true);
+
+			expect(ngMocks.findAll('.retry').length).toBe(0);
+		});
+
+		it('is offered even when the original cannot be downloaded', () => {
+			render(RecordPreviewState.Failed, 'docx', false, true);
+
+			expect(ngMocks.findAll('.download-original').length).toBe(0);
+			expect(textOf('.retry')).toBe('Try again');
+		});
+
+		it('asks the viewer to try again', () => {
+			const fixture = render(RecordPreviewState.Failed, 'docx', true, true);
+			const retried = jasmine.createSpy('retried');
+			fixture.point.componentInstance.retry.subscribe(retried);
+
+			ngMocks.click('.retry');
+
+			expect(retried).toHaveBeenCalledTimes(1);
 		});
 	});
 });

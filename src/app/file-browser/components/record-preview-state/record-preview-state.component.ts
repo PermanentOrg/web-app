@@ -1,4 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
+import { faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
 import {
 	RecordPreviewState,
 	UnreadyPreviewState,
@@ -42,6 +44,7 @@ const PREVIEW_STATE_CONTENT: Record<UnreadyPreviewState, PreviewStateContent> =
 @Component({
 	selector: 'pr-record-preview-state',
 	standalone: true,
+	imports: [FontAwesomeModule],
 	templateUrl: './record-preview-state.component.html',
 	styleUrls: ['./record-preview-state.component.scss'],
 })
@@ -49,12 +52,19 @@ export class RecordPreviewStateComponent {
 	previewState = input.required<UnreadyPreviewState>();
 	fileExtension = input<string | undefined>();
 	canDownload = input(true);
+	canRetry = input(false);
 
 	downloadOriginal = output<void>();
+	retry = output<void>();
+
+	readonly retryIcon = faArrowsRotate;
 
 	readonly content = computed(() => PREVIEW_STATE_CONTENT[this.previewState()]);
 	readonly isUnavailable = computed(
 		() => this.previewState() === RecordPreviewState.Unavailable,
+	);
+	readonly showsRetry = computed(
+		() => this.canRetry() && this.previewState() === RecordPreviewState.Failed,
 	);
 	readonly showsExtensionOnIcon = computed(
 		() => this.isUnavailable() && !!this.fileExtension(),
