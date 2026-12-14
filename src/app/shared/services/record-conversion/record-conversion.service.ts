@@ -18,10 +18,7 @@ export class RecordConversionService {
 		private message: MessageService,
 	) {}
 
-	public getPreviewState(record: RecordVO): RecordPreviewState | undefined {
-		if (record.type === 'type.record.archive') {
-			return undefined;
-		}
+	public getPreviewState(record: RecordVO): RecordPreviewState {
 		const previewState = getRecordPreviewState(record);
 		// stela keeps reporting failed until the new access copy exists
 		return previewState === RecordPreviewState.Failed &&
