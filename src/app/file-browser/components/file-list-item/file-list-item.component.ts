@@ -306,8 +306,15 @@ export class FileListItemComponent
 
 	private get showsProcessingStatus(): boolean {
 		return (
-			this.item.isRecord && !this.inGridView && !this.showsStockPreviewImage
+			this.item.isRecord &&
+			!this.isArchiveRecord &&
+			!this.inGridView &&
+			!this.showsStockPreviewImage
 		);
+	}
+
+	private get isArchiveRecord(): boolean {
+		return this.item.type === 'type.record.archive';
 	}
 
 	private get showsStockPreviewImage(): boolean {
