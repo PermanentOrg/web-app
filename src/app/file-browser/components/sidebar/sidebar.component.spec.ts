@@ -1,10 +1,17 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Pipe, PipeTransform } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { DataService } from '@shared/services/data/data.service';
 import { EditService } from '@core/services/edit/edit.service';
 import { AccountService } from '@shared/services/account/account.service';
 import { ArchiveVO, FolderVO, RecordVO } from '@models/index';
-import { FileFormat, PermanentFile } from '@models/file-vo';
+import {
+	FileFormat,
+	GeneratedFileStatus,
+	PermanentFile,
+} from '@models/file-vo';
+import { DataStatus } from '@models/data-status.enum';
+import { ApiService } from '@shared/services/api/api.service';
 import { GetThumbnailPipe } from '@shared/pipes/get-thumbnail.pipe';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { DateTimeModel } from '@shared/services/edtf-service/edtf.service';
@@ -145,6 +152,7 @@ describe('SidebarComponent', () => {
 			new Set([
 				new RecordVO({
 					accessRole: 'access.role.owner',
+					type: 'type.record.image',
 				}),
 			]),
 		);
@@ -192,6 +200,14 @@ describe('SidebarComponent', () => {
 				{
 					provide: FeatureFlagService,
 					useValue: mockFeatureFlagService,
+				},
+				{
+					provide: ApiService,
+					useValue: {
+						record: {
+							requestReprocess: jasmine.createSpy().and.resolveTo(),
+						},
+					},
 				},
 			],
 			schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -449,7 +465,10 @@ describe('SidebarComponent', () => {
 		});
 
 		it('should build EDTF interval when setting start date and end date exists', async () => {
-			const item = new RecordVO({ displayTime: '1985-05-20/1990-06-15' });
+			const item = new RecordVO({
+				displayTime: '1985-05-20/1990-06-15',
+				type: 'type.record.image',
+			});
 			component.selectedItem = item;
 
 			await component.onDateEditing('start', '2000-01-01');
@@ -462,7 +481,10 @@ describe('SidebarComponent', () => {
 		});
 
 		it('should build EDTF interval when setting end date and start date exists', async () => {
-			const item = new RecordVO({ displayTime: '1985-05-20' });
+			const item = new RecordVO({
+				displayTime: '1985-05-20',
+				type: 'type.record.image',
+			});
 			component.selectedItem = item;
 
 			await component.onDateEditing('end', '2025-12-31');
@@ -475,7 +497,10 @@ describe('SidebarComponent', () => {
 		});
 
 		it('should set only start date when no end date is provided', async () => {
-			const item = new RecordVO({ displayTime: '1985-05-20' });
+			const item = new RecordVO({
+				displayTime: '1985-05-20',
+				type: 'type.record.image',
+			});
 			component.selectedItem = item;
 
 			await component.onDateEditing('start', '2000-01-01');
@@ -488,7 +513,10 @@ describe('SidebarComponent', () => {
 		});
 
 		it('should set displayTime to null when start date is cleared', async () => {
-			const item = new RecordVO({ displayTime: '1985-05-20/1990-06-15' });
+			const item = new RecordVO({
+				displayTime: '1985-05-20/1990-06-15',
+				type: 'type.record.image',
+			});
 			component.selectedItem = item;
 
 			await component.onDateEditing('start', '');
@@ -841,6 +869,101 @@ describe('SidebarComponent', () => {
 			expect(fetchFullItemsSpy).toHaveBeenCalledWith([
 				mockDataService.currentFolder,
 			]);
+		});
+	});
+
+	describe('a record that could not be converted', () => {
+		let requestReprocess: jasmine.Spy;
+
+		function failedConversionRecord(overrides: Partial<RecordVO> = {}) {
+			return new RecordVO({
+				accessRole: 'access.role.viewer',
+				recordId: 42,
+				type: 'type.record.document',
+				dataStatus: DataStatus.Full,
+				FileVOs: [
+					{ format: FileFormat.Original, type: 'type.file.document.docx' },
+				],
+				accessCopyStatus: GeneratedFileStatus.Failed,
+				...overrides,
+			});
+		}
+
+		async function select(item: RecordVO | FolderVO): Promise<void> {
+			selectedItemsSubject.next(new Set([item]));
+			await fixture.whenStable();
+			fixture.detectChanges();
+		}
+
+		function failedConversionBox(): HTMLElement | undefined {
+			return fixture.debugElement.query(By.css('.failed-conversion'))
+				?.nativeElement;
+		}
+
+		async function clickTryAgain(): Promise<void> {
+			fixture.debugElement
+				.query(By.css('.retry-conversion-button'))
+				.nativeElement.click();
+			await fixture.whenStable();
+			fixture.detectChanges();
+		}
+
+		beforeEach(() => {
+			requestReprocess = TestBed.inject(ApiService).record
+				.requestReprocess as jasmine.Spy;
+		});
+
+		it('says it could not be converted and offers to try again', async () => {
+			await select(failedConversionRecord());
+
+			expect(failedConversionBox().textContent).toContain("Couldn't convert");
+			expect(
+				failedConversionBox()
+					.querySelector('.retry-conversion-button')
+					.textContent.trim(),
+			).toBe('Try again');
+		});
+
+		it('says nothing about conversion for a record that converted', async () => {
+			await select(
+				failedConversionRecord({
+					accessCopyStatus: GeneratedFileStatus.Ok,
+				}),
+			);
+
+			expect(failedConversionBox()).toBeUndefined();
+		});
+
+		it('says nothing about conversion for a zip', async () => {
+			await select(failedConversionRecord({ type: 'type.record.archive' }));
+
+			expect(failedConversionBox()).toBeUndefined();
+		});
+
+		it('says nothing about conversion for a folder', async () => {
+			await select(new FolderVO({ folderId: 7 }));
+
+			expect(failedConversionBox()).toBeUndefined();
+		});
+
+		it('asks stela to reprocess the record and hides the message', async () => {
+			await select(failedConversionRecord());
+
+			await clickTryAgain();
+
+			expect(requestReprocess).toHaveBeenCalledOnceWith(42);
+			expect(failedConversionBox()).toBeUndefined();
+		});
+
+		it('brings the message back when the request fails', async () => {
+			requestReprocess.and.rejectWith(new Error('stela is down'));
+			const showError = spyOn(TestBed.inject(MessageService), 'showError');
+			await select(failedConversionRecord());
+
+			await clickTryAgain();
+
+			expect(failedConversionBox()).toBeDefined();
+			expect(showError).toHaveBeenCalled();
 		});
 	});
 });
