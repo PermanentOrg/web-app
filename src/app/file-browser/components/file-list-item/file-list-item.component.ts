@@ -13,7 +13,6 @@ import {
 	ViewChild,
 	AfterViewInit,
 	DOCUMENT,
-	signal,
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { getFormattedDate } from '@shared/utilities/dateTime';
@@ -77,10 +76,8 @@ import {
 	faHourglassHalf,
 } from '@fortawesome/free-solid-svg-icons';
 import { faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
-import {
-	RecordPreviewState,
-	getRecordPreviewState,
-} from '@models/record-preview-state';
+import { RecordPreviewState } from '@models/record-preview-state';
+import { RecordConversionService } from '@shared/services/record-conversion/record-conversion.service';
 import { ShareLinksService } from '@root/app/share-links/services/share-links.service';
 import { ItemClickEvent } from '../file-list/file-list.component';
 import { SharingComponent } from '../sharing/sharing.component';
@@ -224,8 +221,6 @@ export class FileListItemComponent
 	public readonly failedIcon = faExclamationCircle;
 	public readonly retryConversionIcon = faArrowsRotate;
 
-	private readonly hasRequestedReprocess = signal(false);
-
 	private folderThumb: string;
 	private folderContentsType: FolderContentsType = FolderContentsType.NORMAL;
 
@@ -270,6 +265,7 @@ export class FileListItemComponent
 		private edtfService: EdtfService,
 		private edtfDisplayService: EdtfDisplayService,
 		private featureFlagService: FeatureFlagService,
+		private recordConversion: RecordConversionService,
 	) {
 		this.showEdtfDate = this.featureFlagService.isEnabled('edtf-date');
 	}
@@ -299,41 +295,19 @@ export class FileListItemComponent
 
 	public async retryConversion(event: Event): Promise<void> {
 		event.stopPropagation();
-		this.hasRequestedReprocess.set(true);
-		try {
-			await this.api.record.requestReprocess((this.item as RecordVO).recordId);
-		} catch {
-			this.hasRequestedReprocess.set(false);
-			this.message.showError({
-				message:
-					"We couldn't start converting this file again. Please try again.",
-			});
-		}
+		await this.recordConversion.requestReprocess(this.item as RecordVO);
 	}
 
 	private get previewState(): RecordPreviewState | undefined {
-		if (!this.showsProcessingStatus) {
-			return undefined;
-		}
-		const previewState = getRecordPreviewState(this.item as RecordVO);
-		// stela keeps reporting failed until the new access copy exists
-		return previewState === RecordPreviewState.Failed &&
-			this.hasRequestedReprocess()
-			? RecordPreviewState.Preparing
-			: previewState;
+		return this.showsProcessingStatus
+			? this.recordConversion.getPreviewState(this.item as RecordVO)
+			: undefined;
 	}
 
 	private get showsProcessingStatus(): boolean {
 		return (
-			this.item.isRecord &&
-			!this.isArchiveRecord &&
-			!this.inGridView &&
-			!this.showsStockPreviewImage
+			this.item.isRecord && !this.inGridView && !this.showsStockPreviewImage
 		);
-	}
-
-	private get isArchiveRecord(): boolean {
-		return this.item.type === 'type.record.archive';
 	}
 
 	private get showsStockPreviewImage(): boolean {
