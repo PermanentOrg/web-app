@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { LocationPrecision, LocationQualifier, RecordVO } from '@models';
 import { ProfileItemVOData } from '@models/profile-item-vo';
 import {
+	INVALID_LOCATION_MESSAGE,
 	LOCATION_FIELDS,
+	SAVE_FAILED_MESSAGE,
 	UncertainLocationPickerComponent,
 	UncertainLocationPickerData,
 } from './uncertain-location-picker.component';
@@ -159,10 +162,10 @@ describe('UncertainLocationPickerComponent', () => {
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
 		});
 
-		it('should close with the edited location and qualifiers on save', () => {
+		it('should close with the edited location and qualifiers on save', async () => {
 			component.setField('city', 'Paris');
 			component.onQualifierChange(LocationQualifier.Approximate);
-			component.save();
+			await component.save();
 
 			expect(dialogRef.close).toHaveBeenCalledOnceWith({
 				location: { city: 'Paris' },
@@ -219,9 +222,9 @@ describe('UncertainLocationPickerComponent', () => {
 			expect(getFieldByLabel('Country').value).toBe('France');
 		});
 
-		it('should keep fields it does not edit, so the saved location is not lopped off', () => {
+		it('should keep fields it does not edit, so the saved location is not lopped off', async () => {
 			component.setField('city', 'Lyon');
-			component.save();
+			await component.save();
 
 			expect(dialogRef.close).toHaveBeenCalledOnceWith(
 				jasmine.objectContaining({
@@ -348,10 +351,10 @@ describe('UncertainLocationPickerComponent', () => {
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
 		});
 
-		it('should save an unknown place with what was typed still on it', () => {
+		it('should save an unknown place with what was typed still on it', async () => {
 			component.setField('city', 'Paris');
 			component.onQualifierChange(LocationQualifier.Unknown);
-			component.save();
+			await component.save();
 
 			expect(dialogRef.close).toHaveBeenCalledOnceWith({
 				location: jasmine.objectContaining({ city: 'Paris' }),
@@ -400,7 +403,7 @@ describe('UncertainLocationPickerComponent', () => {
 			await openWithPrecision('approximate');
 
 			component.onQualifierChange(LocationQualifier.Approximate);
-			component.save();
+			await component.save();
 
 			const [result] = dialogRef.close.calls.mostRecent().args as [
 				{ location: Record<string, unknown> },
@@ -479,9 +482,9 @@ describe('UncertainLocationPickerComponent', () => {
 			expect(component.location().longitude).toBe(2.35);
 		});
 
-		it('should keep fields it does not show, so clearing is not a delete', () => {
+		it('should keep fields it does not show, so clearing is not a delete', async () => {
 			component.clearAll();
-			component.save();
+			await component.save();
 
 			expect(dialogRef.close).toHaveBeenCalledOnceWith(
 				jasmine.objectContaining({
@@ -497,6 +500,96 @@ describe('UncertainLocationPickerComponent', () => {
 			fixture.detectChanges();
 
 			expect(getFieldByLabel('City/Town/Village').value).toBe('');
+		});
+	});
+
+	describe('saving through the caller', () => {
+		let save: jasmine.Spy;
+
+		const getError = (): HTMLElement | null =>
+			fixture.nativeElement.querySelector('.pr-location-error');
+
+		const getSaveButton = (): HTMLButtonElement =>
+			fixture.nativeElement.querySelector('.pr-btn-confirm');
+
+		const saveAndRender = async (): Promise<void> => {
+			getSaveButton().click();
+			await fixture.whenStable();
+			fixture.detectChanges();
+		};
+
+		beforeEach(async () => {
+			save = jasmine.createSpy('save').and.resolveTo();
+			await setUp({ item: new RecordVO({ recordId: 123 }), save });
+			component.setField('city', 'Paris');
+			fixture.detectChanges();
+		});
+
+		it('should stay open until the save finishes', async () => {
+			const { promise, resolve } = Promise.withResolvers<void>();
+			save.and.returnValue(promise);
+
+			getSaveButton().click();
+			fixture.detectChanges();
+
+			expect(dialogRef.close).not.toHaveBeenCalled();
+			expect(getSaveButton().disabled).toBeTrue();
+
+			resolve();
+			await fixture.whenStable();
+
+			expect(save).toHaveBeenCalledOnceWith({
+				location: { city: 'Paris' },
+				qualifiers: { approximate: false, uncertain: false, unknown: false },
+			});
+
+			expect(dialogRef.close).toHaveBeenCalledTimes(1);
+		});
+
+		it('should show an invalid location and block saving it again', async () => {
+			save.and.rejectWith(new HttpErrorResponse({ status: 400 }));
+
+			await saveAndRender();
+
+			expect(dialogRef.close).not.toHaveBeenCalled();
+			expect(getError().textContent.trim()).toBe(INVALID_LOCATION_MESSAGE);
+			expect(getSaveButton().disabled).toBeTrue();
+			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
+		});
+
+		const edits: Array<[string, () => void]> = [
+			['a field changes', () => component.setField('city', 'Lyon')],
+			[
+				'a qualifier changes',
+				() => component.onQualifierChange(LocationQualifier.Uncertain),
+			],
+			['everything is cleared', () => component.clearAll()],
+		];
+
+		edits.forEach(([description, edit]) => {
+			it(`should drop the error when ${description}`, async () => {
+				save.and.rejectWith(new HttpErrorResponse({ status: 400 }));
+				await saveAndRender();
+
+				edit();
+				fixture.detectChanges();
+
+				expect(getError()).toBeNull();
+				expect(getSaveButton().disabled).toBeFalse();
+			});
+		});
+
+		it('should allow an unchanged retry when the save itself failed', async () => {
+			save.and.rejectWith(new HttpErrorResponse({ status: 500 }));
+			await saveAndRender();
+
+			expect(getError().textContent.trim()).toBe(SAVE_FAILED_MESSAGE);
+			expect(getSaveButton().disabled).toBeFalse();
+
+			save.and.resolveTo();
+			await saveAndRender();
+
+			expect(dialogRef.close).toHaveBeenCalledTimes(1);
 		});
 	});
 

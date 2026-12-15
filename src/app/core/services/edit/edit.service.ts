@@ -694,22 +694,22 @@ export class EditService {
 			});
 			return;
 		}
-		const dialogRef = this.dialog.open<
+		this.dialog.open<
 			UncertainLocationPickerComponent,
 			UncertainLocationResult,
 			UncertainLocationPickerData
 		>(UncertainLocationPickerComponent, {
-			data: { item },
+			data: {
+				item,
+				save: async ({ location, qualifiers }) =>
+					await this.updateItemLocation(
+						item,
+						buildPlaceLocationInput(location, qualifiers),
+					),
+			},
 			panelClass: 'dialog',
 			height: 'auto',
 		});
-		const result = await firstValueFrom(dialogRef.closed);
-		if (result) {
-			await this.saveItemLocation(
-				item,
-				buildPlaceLocationInput(result.location, result.qualifiers),
-			);
-		}
 	}
 
 	public async openCoordinateDialog(item: ItemVO): Promise<void> {
@@ -746,19 +746,26 @@ export class EditService {
 		location: StelaLocationInput,
 	): Promise<void> {
 		try {
-			const savedLocation =
-				item instanceof RecordVO
-					? await this.api.record.updateStelaRecordLocation(item, location)
-					: await this.api.folder.updateStelaFolderLocation(item, location);
-			item.update({
-				LocnVO: savedLocation,
-				locnId: savedLocation?.locnId ?? null,
-			});
+			await this.updateItemLocation(item, location);
 		} catch {
 			this.message.showError({
 				message: 'There was a problem saving the location.',
 			});
 		}
+	}
+
+	private async updateItemLocation(
+		item: ItemVO,
+		location: StelaLocationInput,
+	): Promise<void> {
+		const savedLocation =
+			item instanceof RecordVO
+				? await this.api.record.updateStelaRecordLocation(item, location)
+				: await this.api.folder.updateStelaFolderLocation(item, location);
+		item.update({
+			LocnVO: savedLocation,
+			locnId: savedLocation?.locnId ?? null,
+		});
 	}
 
 	public async openFolderPicker(
