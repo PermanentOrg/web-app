@@ -5,7 +5,11 @@
 	(mapClick)="onMapClick($event)"
 >
 	@if (markerPosition(); as position) {
-		<map-marker [position]="position" [options]="markerOptions" />
+		<map-marker
+			[position]="position"
+			[options]="markerOptions"
+			(mapDragend)="onPinDrop($event)"
+		/>
 	}
 </google-map>
 
