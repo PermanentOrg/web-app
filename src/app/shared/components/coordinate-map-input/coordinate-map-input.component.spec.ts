@@ -1,5 +1,6 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { GoogleMapsModule } from '@angular/google-maps';
 import { Coordinates } from '@shared/utilities/coordinates';
 import { CoordinateMapInputComponent } from './coordinate-map-input.component';
@@ -7,7 +8,7 @@ import { CoordinateMapInputComponent } from './coordinate-map-input.component';
 const LISBON: Coordinates = { latitude: 38.70786, longitude: -9.400139 };
 const LISBON_AS_TEXT = '38.7079 N, 9.4001 W';
 
-const mapClickAt = (lat: number, lng: number): google.maps.MapMouseEvent =>
+const mapEventAt = (lat: number, lng: number): google.maps.MapMouseEvent =>
 	({
 		latLng: { lat: () => lat, lng: () => lng },
 	}) as google.maps.MapMouseEvent;
@@ -155,7 +156,7 @@ describe('CoordinateMapInputComponent', () => {
 		});
 
 		it('should move the pin to the click', () => {
-			host.input.onMapClick(mapClickAt(LISBON.latitude, LISBON.longitude));
+			host.input.onMapClick(mapEventAt(LISBON.latitude, LISBON.longitude));
 			fixture.detectChanges();
 
 			expect(host.input.markerPosition()).toEqual({
@@ -165,14 +166,14 @@ describe('CoordinateMapInputComponent', () => {
 		});
 
 		it('should write the clicked pair into the field', () => {
-			host.input.onMapClick(mapClickAt(LISBON.latitude, LISBON.longitude));
+			host.input.onMapClick(mapEventAt(LISBON.latitude, LISBON.longitude));
 			fixture.detectChanges();
 
 			expect(getField().value).toBe(LISBON_AS_TEXT);
 		});
 
 		it('should report the clicked pair', () => {
-			host.input.onMapClick(mapClickAt(LISBON.latitude, LISBON.longitude));
+			host.input.onMapClick(mapEventAt(LISBON.latitude, LISBON.longitude));
 
 			expect(host.emitted).toEqual([LISBON]);
 		});
@@ -184,7 +185,7 @@ describe('CoordinateMapInputComponent', () => {
 				googleMap: {},
 			} as unknown as typeof host.input.map;
 
-			host.input.onMapClick(mapClickAt(LISBON.latitude, LISBON.longitude));
+			host.input.onMapClick(mapEventAt(LISBON.latitude, LISBON.longitude));
 			fixture.detectChanges();
 			typeInField('-33.8688, 151.2093');
 
@@ -200,6 +201,54 @@ describe('CoordinateMapInputComponent', () => {
 
 			expect(host.input.markerPosition()).toBeNull();
 			expect(host.emitted).toEqual([]);
+		});
+	});
+
+	describe('dragging the pin', () => {
+		const SYDNEY: Coordinates = { latitude: -33.8688, longitude: 151.2093 };
+
+		const dropPin = (event: google.maps.MapMouseEvent): void => {
+			fixture.debugElement
+				.query(By.css('map-marker'))
+				.triggerEventHandler('mapDragend', event);
+			fixture.detectChanges();
+		};
+
+		beforeEach(async () => {
+			await setUp(LISBON);
+		});
+
+		it('should let the pin be dragged', () => {
+			expect(host.input.markerOptions.draggable).toBeTrue();
+		});
+
+		it('should keep the pin where it was dropped', () => {
+			dropPin(mapEventAt(SYDNEY.latitude, SYDNEY.longitude));
+
+			expect(host.input.markerPosition()).toEqual({
+				lat: SYDNEY.latitude,
+				lng: SYDNEY.longitude,
+			});
+		});
+
+		it('should write the dropped pair into the field', () => {
+			dropPin(mapEventAt(SYDNEY.latitude, SYDNEY.longitude));
+
+			expect(getField().value).toBe('33.8688 S, 151.2093 E');
+		});
+
+		it('should report the dropped pair', () => {
+			dropPin(mapEventAt(SYDNEY.latitude, SYDNEY.longitude));
+
+			expect(host.emitted).toEqual([SYDNEY]);
+		});
+
+		it('should replace half-typed text with the dropped pair', () => {
+			typeInField('38.70786, -');
+			dropPin(mapEventAt(SYDNEY.latitude, SYDNEY.longitude));
+
+			expect(getField().value).toBe('33.8688 S, 151.2093 E');
+			expect(host.input.isValid()).toBeTrue();
 		});
 	});
 

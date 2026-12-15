@@ -61,6 +61,7 @@ export class CoordinateMapInputComponent {
 
 	readonly markerOptions: google.maps.MarkerOptions = {
 		icon: { url: MAP_PIN_ICON_URL },
+		draggable: true,
 	};
 
 	mapOptions: google.maps.MapOptions = {
@@ -104,14 +105,11 @@ export class CoordinateMapInputComponent {
 	}
 
 	public onMapClick(event: google.maps.MapMouseEvent): void {
-		if (!event.latLng) {
-			return;
-		}
-		this.hasCentredOnAPlace = true;
-		this.coordinates.set({
-			latitude: event.latLng.lat(),
-			longitude: event.latLng.lng(),
-		});
+		this.movePinTo(event);
+	}
+
+	public onPinDrop(event: google.maps.MapMouseEvent): void {
+		this.movePinTo(event);
 	}
 
 	public onCoordinateTextChange(text: string): void {
@@ -130,6 +128,17 @@ export class CoordinateMapInputComponent {
 			this.panMapTo(coordinates);
 		}
 		this.coordinates.set(coordinates);
+	}
+
+	private movePinTo(event: google.maps.MapMouseEvent): void {
+		if (!event.latLng) {
+			return;
+		}
+		this.hasCentredOnAPlace = true;
+		this.coordinates.set({
+			latitude: event.latLng.lat(),
+			longitude: event.latLng.lng(),
+		});
 	}
 
 	private centreOnFirstPlace(coordinates: Coordinates | null): void {
