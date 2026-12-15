@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash';
 import { EditService } from '@core/services/edit/edit.service';
 import { ApiService } from '@shared/services/api/api.service';
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
-import { ArchiveVO, FolderVO, RecordVO } from '@models/index';
+import { ArchiveVO, FolderVO, ItemVO, RecordVO } from '@models/index';
 import { AccountService } from '@shared/services/account/account.service';
 import { RecordRepo } from '@shared/services/api/record.repo';
 import { FolderRepo } from '@shared/services/api/folder.repo';
@@ -18,7 +18,11 @@ import { DialogCdkService } from '@root/app/dialog-cdk/dialog-cdk.service';
 import { SharingComponent } from '@fileBrowser/components/sharing/sharing.component';
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { LocationPickerComponent } from '@fileBrowser/components/location-picker/location-picker.component';
-import { UncertainLocationPickerComponent } from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
+import {
+	UncertainLocationPickerComponent,
+	UncertainLocationPickerData,
+	UncertainLocationResult,
+} from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
 import { CoordinatePickerComponent } from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
@@ -721,7 +725,7 @@ describe('EditService', () => {
 			expect(dialogService.open).toHaveBeenCalledOnceWith(
 				UncertainLocationPickerComponent,
 				{
-					data: { item: record },
+					data: { item: record, save: jasmine.any(Function) },
 					panelClass: 'dialog',
 					height: 'auto',
 				},
@@ -758,6 +762,15 @@ describe('EditService', () => {
 			dialogService.open.and.returnValue({ closed: of(result) } as any);
 		};
 
+		const saveInLocationModal = async (
+			item: ItemVO,
+			result: UncertainLocationResult,
+		): Promise<void> => {
+			await service.openLocationDialog(item);
+			const [, config] = dialogService.open.calls.mostRecent().args;
+			await (config.data as UncertainLocationPickerData).save(result);
+		};
+
 		beforeEach(() => {
 			messageService = TestBed.inject(MessageService);
 			spyOn(messageService, 'showError');
@@ -774,12 +787,10 @@ describe('EditService', () => {
 
 		it('should save the place, address and precision chosen in the modal', async () => {
 			const record = new RecordVO({ recordId: 123 });
-			closeDialogWith({
+			await saveInLocationModal(record, {
 				location: { city: 'Colares', adminOneName: 'Lisbon' },
 				qualifiers: { approximate: true, uncertain: false, unknown: false },
 			});
-
-			await service.openLocationDialog(record);
 
 			expect(apiService.record.updateStelaRecordLocation).toHaveBeenCalledWith(
 				record,
@@ -797,12 +808,10 @@ describe('EditService', () => {
 
 		it('should show the saved location on the item', async () => {
 			const record = new RecordVO({ recordId: 123, locnId: 1 });
-			closeDialogWith({
+			await saveInLocationModal(record, {
 				location: { city: 'Colares' },
 				qualifiers: { approximate: false, uncertain: false, unknown: false },
 			});
-
-			await service.openLocationDialog(record);
 
 			expect(record.LocnVO).toEqual(SAVED_LOCATION);
 			expect(record.locnId).toBe(7);
@@ -810,12 +819,10 @@ describe('EditService', () => {
 
 		it('should save a folder location to the folder', async () => {
 			const folder = new FolderVO({ folderId: 456 });
-			closeDialogWith({
+			await saveInLocationModal(folder, {
 				location: { city: 'Colares' },
 				qualifiers: { approximate: false, uncertain: false, unknown: false },
 			});
-
-			await service.openLocationDialog(folder);
 
 			expect(apiService.folder.updateStelaFolderLocation).toHaveBeenCalledWith(
 				folder,
@@ -825,6 +832,27 @@ describe('EditService', () => {
 			expect(
 				apiService.record.updateStelaRecordLocation,
 			).not.toHaveBeenCalled();
+		});
+
+		it('should leave a failed save for the modal to report', async () => {
+			const record = new RecordVO({
+				recordId: 123,
+				LocnVO: { city: 'Sintra' },
+			});
+			const failure = new Error();
+			(
+				apiService.record.updateStelaRecordLocation as jasmine.Spy
+			).and.rejectWith(failure);
+
+			await expectAsync(
+				saveInLocationModal(record, {
+					location: { city: 'Colares' },
+					qualifiers: { approximate: false, uncertain: false, unknown: false },
+				}),
+			).toBeRejectedWith(failure);
+
+			expect(messageService.showError).not.toHaveBeenCalled();
+			expect(record.LocnVO).toEqual({ city: 'Sintra' });
 		});
 
 		it('should save nothing when the modal is cancelled', async () => {

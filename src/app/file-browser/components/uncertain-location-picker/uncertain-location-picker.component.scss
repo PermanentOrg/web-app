@@ -111,6 +111,17 @@
 	gap: 8px;
 }
 
+.pr-footer-aside {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.pr-location-error {
+	@include edtf-error-message;
+}
+
 .pr-clear-link {
 	@include clear-btn;
 	@include usual-text;
