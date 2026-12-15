@@ -1,9 +1,10 @@
 <pr-dialog-frame
 	heading="Add a place or address…"
+	[confirmDisabled]="saveDisabled()"
 	(cancelled)="cancel()"
 	(confirmed)="save()"
 >
-	<div class="pr-dialog-content">
+	<div class="pr-dialog-content" [inert]="isSaving()">
 		<div class="pr-qualifiers-row">
 			<span class="pr-qualifiers-label">This place is:</span>
 			@for (option of qualifierOptions; track option.key) {
@@ -45,13 +46,18 @@
 		</div>
 	</div>
 
-	<button
-		type="button"
-		class="pr-clear-link"
-		prDialogFooterAside
-		(click)="clearAll()"
-	>
-		<i class="material-icons">backspace</i>
-		<span>Clear place and address</span>
-	</button>
+	<div class="pr-footer-aside" prDialogFooterAside>
+		@if (errorMessage()) {
+			<span class="pr-location-error" role="alert">{{ errorMessage() }}</span>
+		}
+		<button
+			type="button"
+			class="pr-clear-link"
+			[disabled]="isSaving()"
+			(click)="clearAll()"
+		>
+			<i class="material-icons">backspace</i>
+			<span>Clear place and address</span>
+		</button>
+	</div>
 </pr-dialog-frame>

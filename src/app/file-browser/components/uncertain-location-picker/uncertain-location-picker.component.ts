@@ -7,6 +7,7 @@ import {
 	signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import {
 	DEFAULT_LOCATION_QUALIFIERS,
@@ -69,15 +70,24 @@ const CLEARED_ALSO = [
 	'geoCodeLookup',
 ] as const satisfies ReadonlyArray<keyof LocnVOData>;
 
-export interface UncertainLocationPickerData {
-	item?: ItemVO;
-	profileItem?: ProfileItemVOData;
-}
-
 export interface UncertainLocationResult {
 	location: LocnVOData;
 	qualifiers: LocationQualifierFlags;
 }
+
+export interface UncertainLocationPickerData {
+	item?: ItemVO;
+	profileItem?: ProfileItemVOData;
+	save?: (result: UncertainLocationResult) => Promise<void>;
+}
+
+export const INVALID_LOCATION_MESSAGE =
+	'This place or address is not valid. Please check it and try again.';
+export const SAVE_FAILED_MESSAGE =
+	'There was a problem saving the location. Please try again.';
+
+const isValidationFailure = (error: unknown): boolean =>
+	error instanceof HttpErrorResponse && error.status === 400;
 
 /**
  * Matches on substrings because a place can be both approximate and uncertain.
@@ -126,6 +136,11 @@ export class UncertainLocationPickerComponent implements OnInit {
 
 	fieldsDisabled = computed(() => this.qualifiers().unknown);
 
+	isSaving = signal(false);
+	isInvalid = signal(false);
+	errorMessage = signal('');
+	saveDisabled = computed(() => this.isSaving() || this.isInvalid());
+
 	constructor(
 		@Optional()
 		@Inject(DIALOG_DATA)
@@ -148,10 +163,12 @@ export class UncertainLocationPickerComponent implements OnInit {
 	}
 
 	public setField(key: keyof LocnVOData, value: string): void {
+		this.clearError();
 		this.location.update((locn) => ({ ...locn, [key]: value }));
 	}
 
 	public onQualifierChange(qualifier: LocationQualifier): void {
+		this.clearError();
 		if (qualifier === LocationQualifier.Unknown) {
 			this.toggleUnknown();
 			return;
@@ -163,6 +180,7 @@ export class UncertainLocationPickerComponent implements OnInit {
 	}
 
 	public clearAll(): void {
+		this.clearError();
 		this.location.set(this.clearedLocation());
 		this.qualifiers.set({ ...DEFAULT_LOCATION_QUALIFIERS });
 		this.savedQualifiers.set(null);
@@ -172,11 +190,35 @@ export class UncertainLocationPickerComponent implements OnInit {
 		this.dialogRef?.close();
 	}
 
-	public save(): void {
+	public async save(): Promise<void> {
 		// `qualifiers` is the record now; the precision read in at open time
 		// would still name a qualifier the user may have switched off.
 		const { locationPrecision, ...location } = this.location();
-		this.dialogRef?.close({ location, qualifiers: this.qualifiers() });
+		const result = { location, qualifiers: this.qualifiers() };
+
+		this.clearError();
+		this.isSaving.set(true);
+		try {
+			await this.dialogData?.save?.(result);
+			this.dialogRef?.close(result);
+		} catch (error) {
+			this.showError(error);
+		} finally {
+			this.isSaving.set(false);
+		}
+	}
+
+	private showError(error: unknown): void {
+		const isInvalid = isValidationFailure(error);
+		this.isInvalid.set(isInvalid);
+		this.errorMessage.set(
+			isInvalid ? INVALID_LOCATION_MESSAGE : SAVE_FAILED_MESSAGE,
+		);
+	}
+
+	private clearError(): void {
+		this.isInvalid.set(false);
+		this.errorMessage.set('');
 	}
 
 	/** Sets the other qualifiers aside without disturbing what was typed. */
