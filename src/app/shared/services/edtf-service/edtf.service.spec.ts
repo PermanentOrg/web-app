@@ -1630,14 +1630,14 @@ describe('EdtfService', () => {
 			).toEqual({ displayTime: '1985-05-20', timezone: 'Europe/Bucharest' });
 		});
 
-		it('should fall back to the displayDT date and time, without a zone, when displayTime is null', () => {
+		it('should fall back to the displayDT date and time in UTC when displayTime is null', () => {
 			expect(
 				service.getItemDisplayTime({
 					displayTime: null,
 					displayDT: '2023-01-01T03:00:00.000Z',
 					timezone: 'America/Chicago',
 				}),
-			).toEqual({ displayTime: '2023-01-01T03:00:00', timezone: null });
+			).toEqual({ displayTime: '2023-01-01T03:00:00', timezone: 'UTC' });
 		});
 
 		it('should fall back to displayDT when displayTime is undefined or empty', () => {
