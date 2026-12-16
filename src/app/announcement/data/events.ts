@@ -2,6 +2,12 @@ import { AnnouncementEvent } from '../models/announcement-event';
 
 export const ANNOUNCEMENT_EVENTS: AnnouncementEvent[] = [
 	{
+		start: new Date('2026-12-18T18:00:00-06:00').getTime(),
+		end: new Date('2026-12-23T18:00:00-06:00').getTime(),
+		message:
+			'<strong>We’ve made a big change to how dates work.</strong> <a href="https://permanent.zohodesk.com/portal/en/kb/articles/dates-whats-changing">See what’s changing and why</a>',
+	},
+	{
 		start: new Date('2026-10-12T15:00:00-05:00').getTime(),
 		end: new Date('2026-10-15T17:00:00-05:00').getTime(),
 		message:
