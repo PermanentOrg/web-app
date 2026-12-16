@@ -430,7 +430,7 @@ describe('FileViewerComponent', () => {
 			expect(component.displayTimeObject?.date.year).toBe('1985');
 		});
 
-		it('should fall back to the displayDT date and time, without a zone, when displayTime is null', async () => {
+		it('should fall back to the displayDT date and time in UTC when displayTime is null', async () => {
 			activatedRouteData.currentRecord = new RecordVO({
 				type: 'document',
 				displayName: 'Legacy Doc',
@@ -448,7 +448,7 @@ describe('FileViewerComponent', () => {
 			});
 
 			expect(component.displayTimeObject.time.hours).toBe('03');
-			expect(component.displayTimeObject.time.timezoneId).toBeUndefined();
+			expect(component.displayTimeObject.time.timezoneId).toBe('UTC');
 		});
 
 		it('should prefer displayTime over displayDT', async () => {

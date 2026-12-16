@@ -172,7 +172,7 @@ export class EdtfService {
 				? (item.displayDT.match(DISPLAY_DT_DATE_TIME_PATTERN)?.[0] ?? null)
 				: null;
 		return displayDtDateTime
-			? { displayTime: displayDtDateTime, timezone: null }
+			? { displayTime: displayDtDateTime, timezone: 'UTC' }
 			: { displayTime: null, timezone: storedTimezone };
 	}
 

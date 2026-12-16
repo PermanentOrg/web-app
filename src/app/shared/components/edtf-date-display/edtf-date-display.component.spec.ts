@@ -26,19 +26,20 @@ describe('EdtfDateDisplayComponent', () => {
 	const moreInfoIconCount = (): number => ngMocks.findAll('.more-info').length;
 
 	describe('displayDT fallback', () => {
-		it('should render the displayDT date and time, without a zone, when displayTime is empty', () => {
+		it('should render the displayDT date and time labelled UTC when displayTime is empty', () => {
 			MockRender(EdtfDateDisplayComponent, {
 				displayTime: null,
 				displayDT: '2023-01-01T03:00:00.000Z',
 				timezone: 'America/Chicago',
 			});
 
-			expect(partTexts()).toEqual(['Jan. 1, 2023•', '3:00 AM']);
+			expect(partTexts()).toEqual(['Jan. 1, 2023•', '3:00 AM UTC']);
 		});
 
-		it('should render displayDT the same way as the equivalent displayTime', () => {
+		it('should render displayDT the same way as the equivalent displayTime in UTC', () => {
 			MockRender(EdtfDateDisplayComponent, {
 				displayTime: '2023-01-01T03:00:00',
+				timezone: 'UTC',
 			});
 			const renderedFromDisplayTime = partTexts();
 			ngMocks.flushTestBed();

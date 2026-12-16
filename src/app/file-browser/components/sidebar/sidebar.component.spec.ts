@@ -630,7 +630,7 @@ describe('SidebarComponent', () => {
 			component.showEdtfDatePicker = true;
 		});
 
-		it('should fall back to the displayDT date and time, without a zone, when displayTime is null', () => {
+		it('should fall back to the displayDT date and time in UTC when displayTime is null', () => {
 			component.selectedItem = new RecordVO({
 				displayTime: null,
 				displayDT: '1985-05-20T15:00:00Z',
@@ -647,7 +647,7 @@ describe('SidebarComponent', () => {
 
 			expect(component.displayTimeObject.time.hours).toBe('03');
 			expect(component.displayTimeObject.time.format).toBe('pm');
-			expect(component.displayTimeObject.time.timezoneId).toBeUndefined();
+			expect(component.displayTimeObject.time.timezoneId).toBe('UTC');
 		});
 
 		it('should prefer displayTime over displayDT', () => {

@@ -247,6 +247,8 @@ describe('EdtfDisplayService', () => {
 				'3:00 PM IDT',
 			);
 
+			expect(timeTextOf('2023-01-01T03:00:00', 'UTC')).toBe('3:00 AM UTC');
+
 			expect(timeTextOf('2026-01-24T15:00:00', 'Asia/Jerusalem')).toBe(
 				'3:00 PM IST',
 			);
