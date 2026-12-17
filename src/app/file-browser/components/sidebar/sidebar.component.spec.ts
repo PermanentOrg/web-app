@@ -103,6 +103,7 @@ const mockDataService = {
 
 const mockEditService = {
 	openLocationDialog: (_: any) => {},
+	openCoordinateDialog: (_: any) => {},
 	saveItemVoProperty: (_item: any, _prop: any, _value: any) => {},
 	saveItemVoProperties: (_item: any, _changes: any, _whitelist: any) => {},
 };
@@ -233,6 +234,19 @@ describe('SidebarComponent', () => {
 		);
 	});
 
+	it('should open the coordinate dialog when the map is asked for', () => {
+		const editService = TestBed.inject(EditService);
+		spyOn(editService, 'openCoordinateDialog');
+
+		component.selectedItem = new RecordVO({});
+
+		component.onCoordinatesMapRequested();
+
+		expect(editService.openCoordinateDialog).toHaveBeenCalledWith(
+			component.selectedItem,
+		);
+	});
+
 	it('should correctly update canEdit and canShare when checkPermissions is called', () => {
 		component.selectedItem = new RecordVO({
 			accessRole: 'access.role.editor',
@@ -332,6 +346,25 @@ describe('SidebarComponent', () => {
 			enabledFixture.detectChanges();
 
 			expect(enabledFixture.componentInstance.showEdtfDatePicker).toBe(true);
+		});
+	});
+
+	describe('uncertain-locations feature flag', () => {
+		it('should set showUncertainLocations to false when the flag is disabled', () => {
+			expect(component.showUncertainLocations).toBe(false);
+		});
+
+		it('should set showUncertainLocations to true when the flag is enabled', () => {
+			spyOn(mockFeatureFlagService, 'isEnabled').and.callFake(
+				(flag: string) => flag === 'uncertain-locations',
+			);
+
+			const enabledFixture = TestBed.createComponent(SidebarComponent);
+			enabledFixture.detectChanges();
+
+			expect(enabledFixture.componentInstance.showUncertainLocations).toBe(
+				true,
+			);
 		});
 	});
 
