@@ -17,6 +17,20 @@ describe('SidebarUncertainLocationComponent', () => {
 	const query = <T extends HTMLElement>(selector: string): T =>
 		fixture.nativeElement.querySelector(selector);
 
+	const prompts = (): HTMLElement[] =>
+		Array.from(fixture.nativeElement.querySelectorAll('pr-sidebar-add-prompt'));
+
+	const promptLabels = (): string[] =>
+		prompts().map((prompt) => prompt.textContent.trim());
+
+	const clickPrompt = (label: string): void => {
+		prompts()
+			.find((prompt) => prompt.textContent.trim() === label)
+			.querySelector('button')
+			.click();
+		fixture.detectChanges();
+	};
+
 	const click = (selector: string): void => {
 		query<HTMLButtonElement>(selector).click();
 		fixture.detectChanges();
@@ -30,12 +44,46 @@ describe('SidebarUncertainLocationComponent', () => {
 		fixture = TestBed.createComponent(SidebarUncertainLocationComponent);
 	});
 
-	it('should invite an editor to add coordinates', () => {
+	it('should invite an editor to add coordinates and a place', () => {
 		render(null, true);
 
-		expect(query('pr-sidebar-add-prompt').textContent).toContain(
+		expect(promptLabels()).toEqual([
 			'Add coordinates…',
+			'Add a place or address…',
+		]);
+	});
+
+	it('should keep inviting an editor to add a place once coordinates are saved', () => {
+		render({ ...LISBON }, true);
+
+		expect(promptLabels()).toEqual(['Add a place or address…']);
+	});
+
+	it('should keep the place prompt once a place is saved, to reopen it', () => {
+		render({ city: 'Lisbon' }, true);
+
+		expect(promptLabels()).toEqual([
+			'Add coordinates…',
+			'Add a place or address…',
+		]);
+	});
+
+	it('should invite someone who cannot edit to add nothing', () => {
+		render(null, false);
+
+		expect(promptLabels()).toEqual([]);
+	});
+
+	it('should ask for a place when the place prompt is clicked', () => {
+		let placeRequests = 0;
+		fixture.componentInstance.placeRequested.subscribe(
+			() => (placeRequests += 1),
 		);
+		render(null, true);
+
+		clickPrompt('Add a place or address…');
+
+		expect(placeRequests).toBe(1);
 	});
 
 	it('should show saved coordinates', () => {
@@ -46,13 +94,83 @@ describe('SidebarUncertainLocationComponent', () => {
 		);
 	});
 
+	it('should say a location is missing to someone who cannot add one', () => {
+		render(null, false);
+
+		expect(
+			query('.pr-sidebar-uncertain-location-empty').textContent.trim(),
+		).toBe('No location');
+	});
+
+	it('should not say a location is missing to an editor', () => {
+		render(null, true);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when coordinates are saved', () => {
+		render({ ...LISBON }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when a place is saved', () => {
+		render({ city: 'Lisbon' }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should not say a location is missing when only a place name is saved', () => {
+		render({ name: "Grandma's house" }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
+	});
+
+	it('should say a location is missing when its fields are blank', () => {
+		render({ name: '   ', city: '' }, false);
+
+		expect(query('.pr-sidebar-uncertain-location-empty')).not.toBeNull();
+	});
+
+	it('should show a map of saved coordinates', () => {
+		render({ ...LISBON }, true);
+
+		expect(query('pr-static-map')).not.toBeNull();
+	});
+
+	it('should leave out the map without coordinates, even with an address', () => {
+		render({ city: 'Lisbon' }, true);
+
+		expect(query('pr-static-map')).toBeNull();
+	});
+
+	it('should ask to choose coordinates on the map when the map is clicked', () => {
+		let mapRequests = 0;
+		fixture.componentInstance.coordinatesMapRequested.subscribe(
+			() => (mapRequests += 1),
+		);
+		render({ ...LISBON }, true);
+
+		click('.pr-sidebar-uncertain-location-map');
+
+		expect(mapRequests).toBe(1);
+	});
+
+	it('should keep the map out of reach of someone who cannot edit', () => {
+		render({ ...LISBON }, false);
+
+		expect(
+			query<HTMLButtonElement>('.pr-sidebar-uncertain-location-map').disabled,
+		).toBeTrue();
+	});
+
 	it('should pass on coordinates typed into the sidebar', () => {
 		const changes: Array<Coordinates | null> = [];
 		fixture.componentInstance.coordinatesChange.subscribe((coordinates) =>
 			changes.push(coordinates),
 		);
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 		const input = query<HTMLInputElement>('.pr-sidebar-coordinates-input');
 		input.value = '38.70786, -9.400139';
 		input.dispatchEvent(new Event('input'));
@@ -69,7 +187,7 @@ describe('SidebarUncertainLocationComponent', () => {
 			() => (mapRequests += 1),
 		);
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 
 		click('.pr-sidebar-coordinates-map');
 
@@ -78,7 +196,7 @@ describe('SidebarUncertainLocationComponent', () => {
 
 	it('should stop editing coordinates when another item is selected', () => {
 		render(null, true);
-		click('pr-sidebar-add-prompt button');
+		clickPrompt('Add coordinates…');
 
 		fixture.componentRef.setInput('itemId', 2);
 		fixture.detectChanges();

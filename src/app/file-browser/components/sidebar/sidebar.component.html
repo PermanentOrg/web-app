@@ -152,6 +152,7 @@
 				[canEdit]="canEdit"
 				[itemId]="selectedItem.folder_linkId"
 				(coordinatesMapRequested)="onCoordinatesMapRequested()"
+				(placeRequested)="onLocationClick()"
 			/>
 		} @else {
 			<pr-sidebar-location
