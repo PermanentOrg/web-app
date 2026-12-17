@@ -1,5 +1,6 @@
 import {
 	AfterViewInit,
+	ChangeDetectorRef,
 	Component,
 	ElementRef,
 	Input,
@@ -8,6 +9,7 @@ import {
 
 import { AnnouncementEvent } from '@announcement/models/announcement-event';
 import { ANNOUNCEMENT_EVENTS } from '@announcement/data/events';
+import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 
 import { faWindowClose } from '@fortawesome/free-solid-svg-icons';
 
@@ -46,14 +48,20 @@ export class AnnouncementComponent implements OnInit, AfterViewInit {
 	public active: boolean = false;
 	public event: AnnouncementEvent;
 	public faWindowClose = faWindowClose;
-	constructor(public elementRef: ElementRef) {}
+	constructor(
+		public elementRef: ElementRef,
+		private featureFlags: FeatureFlagService,
+		private changeDetector: ChangeDetectorRef,
+	) {}
 
 	public ngOnInit(): void {
 		if (!this.eventsList) {
 			this.eventsList = [];
 		}
-		this.event = this.findActiveEvent();
-		this.active = !!this.event && !this.isDismissed();
+		this.refreshActiveEvent();
+		if (this.eventsList.some((event) => event.featureFlag)) {
+			this.refreshWhenFlagsLoad();
+		}
 	}
 
 	public ngAfterViewInit(): void {
@@ -80,7 +88,25 @@ export class AnnouncementComponent implements OnInit, AfterViewInit {
 	protected findActiveEvent(): AnnouncementEvent | undefined {
 		const now = Date.now();
 		return this.eventsList.find(
-			(event) => now >= event.start && now < event.end,
+			(event) =>
+				now >= event.start &&
+				now < event.end &&
+				(!event.featureFlag || this.featureFlags.isEnabled(event.featureFlag)),
 		);
+	}
+
+	private refreshActiveEvent(): void {
+		this.event = this.findActiveEvent();
+		this.active = !!this.event && !this.isDismissed();
+	}
+
+	private async refreshWhenFlagsLoad(): Promise<void> {
+		await this.featureFlags.whenLoaded();
+		const wasActive = this.active;
+		this.refreshActiveEvent();
+		if (this.active && !wasActive) {
+			this.changeDetector.detectChanges();
+			adjustLayoutForAnnouncement(this);
+		}
 	}
 }

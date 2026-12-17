@@ -7,12 +7,17 @@ import { FEATURE_FLAG_API, FeatureFlagApi } from '../types/feature-flag-api';
 })
 export class FeatureFlagService {
 	private flags = new Map<string, boolean>();
+	private loaded: Promise<void>;
 
 	constructor(
 		@Optional() @Inject(FEATURE_FLAG_API) private api: FeatureFlagApi,
 		private secrets: SecretsService,
 	) {
-		this.fetchFromApi();
+		this.loaded = this.fetchFromApi();
+	}
+
+	public async whenLoaded(): Promise<void> {
+		return await this.loaded;
 	}
 
 	public async fetchFromApi(): Promise<void> {

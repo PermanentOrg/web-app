@@ -2,6 +2,7 @@ import { MockBuilder, MockRender, ngMocks } from 'ng-mocks';
 
 import { AnnouncementModule } from '@announcement/announcement.module';
 import { AnnouncementEvent } from '@announcement/models/announcement-event';
+import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 import { AnnouncementComponent } from './announcement.component';
 
 const currentTestEvent: AnnouncementEvent = {
@@ -22,13 +23,32 @@ const futureTestEvent: AnnouncementEvent = {
 	message: 'Future: This should not show up!',
 };
 
+const flaggedTestEvent: AnnouncementEvent = {
+	start: Date.now(),
+	end: Date.now() + 24 * 60 * 60 * 1000,
+	message: 'Here is a test banner.',
+	featureFlag: 'test-flag',
+};
+
 Object.freeze(currentTestEvent);
 Object.freeze(pastTestEvent);
 Object.freeze(futureTestEvent);
+Object.freeze(flaggedTestEvent);
 
 describe('AnnouncementComponent', () => {
+	let enabledFlags: Set<string>;
+	let flagsLoaded: Promise<void>;
+
 	beforeEach(async () => {
-		await MockBuilder(AnnouncementComponent, AnnouncementModule);
+		enabledFlags = new Set();
+		flagsLoaded = Promise.resolve();
+		await MockBuilder(AnnouncementComponent, AnnouncementModule).mock(
+			FeatureFlagService,
+			{
+				isEnabled: (flag: string) => enabledFlags.has(flag),
+				whenLoaded: async () => await flagsLoaded,
+			},
+		);
 	});
 
 	afterEach(() => {
@@ -133,6 +153,38 @@ describe('AnnouncementComponent', () => {
 		defaultRender();
 
 		expect(ngMocks.findAll('.announcement').length).toBe(0);
+	});
+
+	it('should hide a flagged event when its feature flag is off', async () => {
+		const fixture = defaultRender([flaggedTestEvent]);
+		await fixture.whenStable();
+		fixture.detectChanges();
+
+		expect(ngMocks.findAll('.announcement').length).toBe(0);
+	});
+
+	it('should show a flagged event when its feature flag is on', () => {
+		enabledFlags.add(flaggedTestEvent.featureFlag);
+		const fixture = defaultRender([flaggedTestEvent]);
+
+		expect(fixture.nativeElement.innerText).toContain(flaggedTestEvent.message);
+	});
+
+	it('should show a flagged event once feature flags finish loading', async () => {
+		let finishLoading: () => void;
+		flagsLoaded = new Promise((resolve) => {
+			finishLoading = resolve;
+		});
+		const fixture = defaultRender([flaggedTestEvent]);
+
+		expect(ngMocks.findAll('.announcement').length).toBe(0);
+
+		enabledFlags.add(flaggedTestEvent.featureFlag);
+		finishLoading();
+		await fixture.whenStable();
+		fixture.detectChanges();
+
+		expect(fixture.nativeElement.innerText).toContain(flaggedTestEvent.message);
 	});
 
 	describe('Layout Adjustment', () => {
