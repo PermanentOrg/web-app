@@ -20,6 +20,27 @@ label {
 	color: $PR-blue-900;
 }
 
+.pr-sidebar-uncertain-location-place-editable {
+	width: calc(100% + 16px);
+	margin: 0 -8px;
+	padding: 0 8px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		background: $PR-blue-25;
+
+		.pr-sidebar-uncertain-location-place-edit {
+			color: $PR-blue-900;
+		}
+	}
+}
+
 .pr-sidebar-uncertain-location-place-value {
 	overflow-wrap: anywhere;
 }
@@ -45,6 +66,7 @@ label {
 .pr-sidebar-uncertain-location-map {
 	display: block;
 	width: 100%;
+	margin-top: 5px;
 	padding: 0;
 	border: none;
 	background: none;

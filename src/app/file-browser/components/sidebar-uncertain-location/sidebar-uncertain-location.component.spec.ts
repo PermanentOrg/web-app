@@ -1,6 +1,10 @@
+import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { LocnVOData } from '@models';
 import { Coordinates } from '@shared/utilities/coordinates';
+import { PlaceSuggestion } from '@shared/services/google-places/google-places.service';
+import { SidebarPlaceSearchComponent } from '@fileBrowser/components/sidebar-place-search/sidebar-place-search.component';
 import { SidebarUncertainLocationComponent } from './sidebar-uncertain-location.component';
 
 const LISBON = { latitude: 38.70786, longitude: -9.400139 };
@@ -98,18 +102,6 @@ describe('SidebarUncertainLocationComponent', () => {
 		expect(query('.pr-sidebar-uncertain-location-empty')).toBeNull();
 	});
 
-	it('should ask for the place when an editor edits a saved place', () => {
-		let placeRequests = 0;
-		fixture.componentInstance.placeRequested.subscribe(
-			() => (placeRequests += 1),
-		);
-		render({ name: 'Cabo da Roca' }, true);
-
-		click('.pr-sidebar-uncertain-location-place-edit');
-
-		expect(placeRequests).toBe(1);
-	});
-
 	it('should not offer to edit a saved place to someone who cannot edit', () => {
 		render({ name: 'Cabo da Roca' }, false);
 
@@ -122,16 +114,128 @@ describe('SidebarUncertainLocationComponent', () => {
 		expect(promptLabels()).toEqual([]);
 	});
 
-	it('should ask for a place when the place prompt is clicked', () => {
-		let placeRequests = 0;
-		fixture.componentInstance.placeRequested.subscribe(
-			() => (placeRequests += 1),
-		);
-		render(null, true);
+	describe('searching for a place', () => {
+		const WESTIN_HOUSTON: PlaceSuggestion = {
+			placeId: 'westin-houston',
+			name: 'The Westin Houston Downtown',
+			address: '1520 Texas Ave, Houston, TX 77002, United States',
+		};
 
-		clickPrompt('Add a place or address…');
+		const placeSearch = (): DebugElement =>
+			fixture.debugElement.query(By.directive(SidebarPlaceSearchComponent));
 
-		expect(placeRequests).toBe(1);
+		const openPlaceSearch = (): void => {
+			render(null, true);
+			clickPrompt('Add a place or address…');
+		};
+
+		it('should open the place search when the place prompt is clicked', () => {
+			openPlaceSearch();
+
+			expect(placeSearch()).not.toBeNull();
+			expect(promptLabels()).toEqual(['Add coordinates…']);
+		});
+
+		it('should pass on the place chosen in the search and close it', () => {
+			const chosenPlaces: PlaceSuggestion[] = [];
+			fixture.componentInstance.placeSuggestionChosen.subscribe((place) =>
+				chosenPlaces.push(place),
+			);
+			openPlaceSearch();
+
+			placeSearch().triggerEventHandler('placeChosen', WESTIN_HOUSTON);
+			fixture.detectChanges();
+
+			expect(chosenPlaces).toEqual([WESTIN_HOUSTON]);
+			expect(placeSearch()).toBeNull();
+		});
+
+		it('should ask for the place modal when the place is edited manually', () => {
+			let placeRequests = 0;
+			fixture.componentInstance.placeRequested.subscribe(
+				() => (placeRequests += 1),
+			);
+			openPlaceSearch();
+
+			placeSearch().triggerEventHandler('editManuallyRequested');
+			fixture.detectChanges();
+
+			expect(placeRequests).toBe(1);
+			expect(placeSearch()).toBeNull();
+		});
+
+		it('should go back to the place prompt when the search is cancelled', () => {
+			openPlaceSearch();
+
+			placeSearch().triggerEventHandler('cancelled');
+			fixture.detectChanges();
+
+			expect(placeSearch()).toBeNull();
+			expect(promptLabels()).toContain('Add a place or address…');
+		});
+
+		it('should open the place search when an editor edits a saved place', () => {
+			render({ name: 'Cabo da Roca', city: 'Colares' }, true);
+
+			click('.pr-sidebar-uncertain-location-place-edit');
+
+			expect(placeSearch()).not.toBeNull();
+			expect(placeText()).toBeUndefined();
+		});
+
+		it('should open the place search when an editor clicks anywhere on a saved place', () => {
+			render({ name: 'Cabo da Roca', city: 'Colares' }, true);
+
+			click('.pr-sidebar-uncertain-location-place-value');
+
+			expect(placeSearch()).not.toBeNull();
+		});
+
+		it('should name the saved place on its edit button', () => {
+			render({ name: 'Cabo da Roca', city: 'Colares' }, true);
+
+			expect(
+				query('.pr-sidebar-uncertain-location-place-editable').getAttribute(
+					'aria-label',
+				),
+			).toBe('Edit place or address: Cabo da Roca, Colares');
+		});
+
+		it('should show a saved place as plain text to someone who cannot edit', () => {
+			render({ name: 'Cabo da Roca', city: 'Colares' }, false);
+
+			expect(query('.pr-sidebar-uncertain-location-place-editable')).toBeNull();
+			expect(placeText()).toBe('Cabo da Roca, Colares');
+		});
+
+		it('should open the place search when an editor edits an unknown place', () => {
+			render({ locationPrecision: 'unknown' }, true);
+
+			click('.pr-sidebar-uncertain-location-place-edit');
+
+			expect(placeSearch()).not.toBeNull();
+		});
+
+		it('should show the saved place again when editing it is cancelled', () => {
+			render({ name: 'Cabo da Roca', city: 'Colares' }, true);
+			click('.pr-sidebar-uncertain-location-place-edit');
+
+			placeSearch().triggerEventHandler('cancelled');
+			fixture.detectChanges();
+
+			expect(placeSearch()).toBeNull();
+			expect(placeText()).toBe('Cabo da Roca, Colares');
+		});
+
+		it('should close the place search when another item is selected', () => {
+			fixture.componentRef.setInput('itemId', 1);
+			openPlaceSearch();
+
+			fixture.componentRef.setInput('itemId', 2);
+			fixture.detectChanges();
+
+			expect(placeSearch()).toBeNull();
+		});
 	});
 
 	it('should show saved coordinates', () => {

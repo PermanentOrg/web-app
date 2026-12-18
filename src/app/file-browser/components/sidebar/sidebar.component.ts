@@ -13,6 +13,7 @@ import { getOriginalFileExtension } from '@models/record-preview-state';
 import { FileFormat, getFileFormatLabel } from '@models/file-vo';
 import { EditService } from '@core/services/edit/edit.service';
 import { Coordinates } from '@shared/utilities/coordinates';
+import { PlaceSuggestion } from '@shared/services/google-places/google-places.service';
 import { AccountService } from '@shared/services/account/account.service';
 
 import type { KeysOfType } from '@shared/utilities/keysoftype';
@@ -302,6 +303,13 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 
 	async onCoordinatesChange(coordinates: Coordinates | null) {
 		await this.editService.saveItemCoordinates(this.selectedItem, coordinates);
+	}
+
+	async onPlaceSuggestionChosen(suggestion: PlaceSuggestion) {
+		await this.editService.saveGooglePlace(
+			this.selectedItem,
+			suggestion.placeId,
+		);
 	}
 
 	onCoordinatesMapRequested() {

@@ -1,0 +1,151 @@
+@use 'variables' as *;
+@import 'colors';
+
+:host {
+	display: block;
+}
+
+%unstyled-button {
+	border: none;
+	background: none;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.pr-sidebar-place-search {
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	border: 1px solid $PR-blue-100;
+	border-radius: 6px;
+	background: white;
+	box-shadow: 0 0 0 4px rgba($PR-blue-900, 0.03);
+	overflow: hidden;
+}
+
+.pr-sidebar-place-search-field {
+	position: relative;
+}
+
+.pr-sidebar-place-search-input {
+	display: block;
+	width: 100%;
+	padding: 16px 44px 16px 16px;
+	border: none;
+	background: none;
+	font: inherit;
+	color: $PR-blue-900;
+
+	&::placeholder {
+		color: $PR-blue-200;
+	}
+
+	&:focus {
+		outline: 2px solid $PR-blue-400;
+		outline-offset: -2px;
+	}
+}
+
+.pr-sidebar-place-search-icon {
+	position: absolute;
+	top: 50%;
+	right: 16px;
+	transform: translateY(-50%);
+	color: $PR-blue-900;
+	pointer-events: none;
+}
+
+.pr-sidebar-place-search-suggestions {
+	max-height: 184px;
+	margin: 0 16px;
+	padding: 8px 0;
+	border-top: 1px solid $PR-blue-100;
+	list-style: none;
+	overflow-y: auto;
+}
+
+.pr-sidebar-place-search-suggestion {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px;
+	border-radius: 4px;
+	cursor: pointer;
+
+	&.highlighted {
+		background: $PR-blue-25;
+	}
+}
+
+.pr-sidebar-place-search-suggestion-name {
+	font-weight: 600;
+	color: $PR-blue-900;
+}
+
+.pr-sidebar-place-search-suggestion-address {
+	font-size: $font-size-sm;
+	color: $text-muted;
+}
+
+.pr-sidebar-place-search-message {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0 16px;
+	padding: 16px 8px;
+	border-top: 1px solid $PR-blue-100;
+	font-size: $font-size-sm;
+	color: $text-muted;
+}
+
+.pr-sidebar-place-search-message-title {
+	font-weight: 600;
+	color: $PR-blue-900;
+}
+
+.pr-sidebar-place-search-actions {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 12px;
+	background: $PR-blue-25;
+	color: $PR-blue-900;
+	font-size: $font-size-sm;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.pr-sidebar-place-search-edit-manually {
+	@extend %unstyled-button;
+
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-right: auto;
+	padding: 0;
+}
+
+.pr-sidebar-place-search-cancel {
+	@extend %unstyled-button;
+
+	padding: 0;
+}
+
+.pr-sidebar-place-search-submit {
+	@extend %unstyled-button;
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 4px;
+	background: $PR-blue-900;
+	color: white;
+
+	&:disabled {
+		background: $PR-blue-200;
+		cursor: default;
+	}
+}

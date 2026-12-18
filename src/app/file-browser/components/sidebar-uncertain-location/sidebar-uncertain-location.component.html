@@ -9,28 +9,43 @@
 	(coordinatesChange)="coordinatesChange.emit($event)"
 	(mapRequested)="coordinatesMapRequested.emit()"
 />
-@if (placeOrAddress(); as place) {
-	<div class="pr-sidebar-uncertain-location-place">
-		<span
-			class="pr-sidebar-uncertain-location-place-value"
-			[class.pr-sidebar-uncertain-location-place-unknown]="isPlaceUnknown()"
-			>{{ place }}</span
+@if (canEdit() && isSearchingForPlace()) {
+	<pr-sidebar-place-search
+		(placeChosen)="choosePlaceSuggestion($event)"
+		(editManuallyRequested)="editPlaceManually()"
+		(cancelled)="stopSearchingForPlace()"
+	/>
+} @else if (placeOrAddress(); as place) {
+	@if (canEdit()) {
+		<button
+			type="button"
+			class="pr-sidebar-uncertain-location-place pr-sidebar-uncertain-location-place-editable"
+			[attr.aria-label]="'Edit place or address: ' + place"
+			(click)="startSearchingForPlace()"
 		>
-		@if (canEdit()) {
-			<button
-				type="button"
-				class="pr-sidebar-uncertain-location-place-edit"
-				aria-label="Edit place or address"
-				(click)="placeRequested.emit()"
+			<span
+				class="pr-sidebar-uncertain-location-place-value"
+				[class.pr-sidebar-uncertain-location-place-unknown]="isPlaceUnknown()"
+				>{{ place }}</span
 			>
-				<fa-icon [icon]="editIcon" />
-			</button>
-		}
-	</div>
+			<fa-icon
+				class="pr-sidebar-uncertain-location-place-edit"
+				[icon]="editIcon"
+			/>
+		</button>
+	} @else {
+		<div class="pr-sidebar-uncertain-location-place">
+			<span
+				class="pr-sidebar-uncertain-location-place-value"
+				[class.pr-sidebar-uncertain-location-place-unknown]="isPlaceUnknown()"
+				>{{ place }}</span
+			>
+		</div>
+	}
 } @else if (canEdit()) {
 	<pr-sidebar-add-prompt
 		label="Add a place or address…"
-		(add)="placeRequested.emit()"
+		(add)="startSearchingForPlace()"
 	/>
 }
 @if (areCoordinatesSaved()) {

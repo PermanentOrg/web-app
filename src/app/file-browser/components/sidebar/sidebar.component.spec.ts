@@ -105,6 +105,7 @@ const mockEditService = {
 	openLocationDialog: (_: any) => {},
 	openCoordinateDialog: (_: any) => {},
 	saveItemCoordinates: async (_item: any, _coordinates: any) => {},
+	saveGooglePlace: async (_item: any, _placeId: any) => {},
 	saveItemVoProperty: (_item: any, _prop: any, _value: any) => {},
 	saveItemVoProperties: (_item: any, _changes: any, _whitelist: any) => {},
 };
@@ -247,6 +248,24 @@ describe('SidebarComponent', () => {
 		expect(editService.saveItemCoordinates).toHaveBeenCalledWith(
 			component.selectedItem,
 			coordinates,
+		);
+	});
+
+	it('should save the place chosen in the place search', async () => {
+		const editService = TestBed.inject(EditService);
+		spyOn(editService, 'saveGooglePlace').and.resolveTo();
+
+		component.selectedItem = new RecordVO({});
+
+		await component.onPlaceSuggestionChosen({
+			placeId: 'westin-houston',
+			name: 'The Westin Houston Downtown',
+			address: '1520 Texas Ave, Houston, TX 77002, United States',
+		});
+
+		expect(editService.saveGooglePlace).toHaveBeenCalledWith(
+			component.selectedItem,
+			'westin-houston',
 		);
 	});
 
