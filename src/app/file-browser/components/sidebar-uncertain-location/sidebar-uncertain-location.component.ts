@@ -1,4 +1,10 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+	Component,
+	computed,
+	input,
+	linkedSignal,
+	output,
+} from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faPenToSquare } from '@fortawesome/pro-regular-svg-icons';
 import { LocnVOData } from '@models';
@@ -10,6 +16,8 @@ import { SharedModule } from '@shared/shared.module';
 import { formatPlaceOrAddress } from '@shared/utilities/place-or-address';
 import { SidebarAddPromptComponent } from '@fileBrowser/components/sidebar-add-prompt/sidebar-add-prompt.component';
 import { SidebarCoordinatesComponent } from '@fileBrowser/components/sidebar-coordinates/sidebar-coordinates.component';
+import { SidebarPlaceSearchComponent } from '@fileBrowser/components/sidebar-place-search/sidebar-place-search.component';
+import { PlaceSuggestion } from '@shared/services/google-places/google-places.service';
 
 @Component({
 	selector: 'pr-sidebar-uncertain-location',
@@ -19,6 +27,7 @@ import { SidebarCoordinatesComponent } from '@fileBrowser/components/sidebar-coo
 		SharedModule,
 		SidebarAddPromptComponent,
 		SidebarCoordinatesComponent,
+		SidebarPlaceSearchComponent,
 	],
 	templateUrl: './sidebar-uncertain-location.component.html',
 	styleUrls: ['./sidebar-uncertain-location.component.scss'],
@@ -31,8 +40,14 @@ export class SidebarUncertainLocationComponent {
 	coordinatesChange = output<Coordinates | null>();
 	coordinatesMapRequested = output<void>();
 	placeRequested = output<void>();
+	placeSuggestionChosen = output<PlaceSuggestion>();
 
 	readonly editIcon = faPenToSquare;
+
+	isSearchingForPlace = linkedSignal({
+		source: this.itemId,
+		computation: () => false,
+	});
 
 	isPlaceUnknown = computed(
 		() => this.location()?.locationPrecision === 'unknown',
@@ -48,4 +63,22 @@ export class SidebarUncertainLocationComponent {
 	isLocationMissing = computed(
 		() => !this.placeOrAddress() && !this.areCoordinatesSaved(),
 	);
+
+	public startSearchingForPlace(): void {
+		this.isSearchingForPlace.set(true);
+	}
+
+	public stopSearchingForPlace(): void {
+		this.isSearchingForPlace.set(false);
+	}
+
+	public choosePlaceSuggestion(suggestion: PlaceSuggestion): void {
+		this.isSearchingForPlace.set(false);
+		this.placeSuggestionChosen.emit(suggestion);
+	}
+
+	public editPlaceManually(): void {
+		this.isSearchingForPlace.set(false);
+		this.placeRequested.emit();
+	}
 }
