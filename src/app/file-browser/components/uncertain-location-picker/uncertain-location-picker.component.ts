@@ -11,10 +11,10 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import {
 	DEFAULT_LOCATION_QUALIFIERS,
 	ItemVO,
-	LocationPrecision,
 	LocationQualifier,
 	LocationQualifierFlags,
 	LocnVOData,
+	locationQualifiersFromPrecision,
 } from '@models';
 import { ProfileItemVOData } from '@models/profile-item-vo';
 import { DialogFrameComponent } from '@shared/components/dialog-frame/dialog-frame.component';
@@ -79,26 +79,6 @@ export interface UncertainLocationResult {
 	qualifiers: LocationQualifierFlags;
 }
 
-/**
- * Matches on substrings because a place can be both approximate and uncertain.
- * `unknown` stands alone, and no other name contains it.
- */
-const toQualifierFlags = (
-	precision: LocationPrecision | undefined,
-): LocationQualifierFlags => {
-	if (!precision) {
-		return { ...DEFAULT_LOCATION_QUALIFIERS };
-	}
-	if (precision === LocationQualifier.Unknown) {
-		return { ...DEFAULT_LOCATION_QUALIFIERS, unknown: true };
-	}
-	return {
-		approximate: precision.includes(LocationQualifier.Approximate),
-		uncertain: precision.includes(LocationQualifier.Uncertain),
-		unknown: false,
-	};
-};
-
 @Component({
 	selector: 'pr-uncertain-location-picker',
 	standalone: true,
@@ -144,7 +124,9 @@ export class UncertainLocationPickerComponent implements OnInit {
 			return;
 		}
 		this.location.set({ ...existing });
-		this.qualifiers.set(toQualifierFlags(existing.locationPrecision));
+		this.qualifiers.set(
+			locationQualifiersFromPrecision(existing.locationPrecision),
+		);
 	}
 
 	public setField(key: keyof LocnVOData, value: string): void {

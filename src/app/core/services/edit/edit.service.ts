@@ -15,6 +15,8 @@ import {
 	FolderVOData,
 	RecordVOData,
 	ShareVO,
+	LocnVOData,
+	locationQualifiersFromPrecision,
 } from '@root/app/models';
 
 import { ShareLink } from '@root/app/share-links/models/share-link';
@@ -60,6 +62,7 @@ import {
 } from '@shared/utilities/stela-location-input';
 import type { StelaLocationInput } from '@shared/services/api/record.repo';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
+import { GooglePlacesService } from '@shared/services/google-places/google-places.service';
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
 
@@ -158,6 +161,7 @@ export class EditService {
 		private secrets: SecretsService,
 		private event: EventService,
 		private feature: FeatureFlagService,
+		private googlePlaces: GooglePlacesService,
 	) {
 		this.loadGoogleMapsApi();
 	}
@@ -741,6 +745,24 @@ export class EditService {
 		);
 	}
 
+	public async saveGooglePlace(item: ItemVO, placeId: string): Promise<void> {
+		let placeAndAddress: LocnVOData;
+		try {
+			placeAndAddress = await this.googlePlaces.getPlaceAndAddress(placeId);
+		} catch {
+			this.showLocationSaveError();
+			return;
+		}
+		const qualifiersOnceThePlaceIsKnown = {
+			...locationQualifiersFromPrecision(item.LocnVO?.locationPrecision),
+			unknown: false,
+		};
+		await this.saveItemLocation(
+			item,
+			buildPlaceLocationInput(placeAndAddress, qualifiersOnceThePlaceIsKnown),
+		);
+	}
+
 	private async saveItemLocation(
 		item: ItemVO,
 		location: StelaLocationInput,
@@ -755,10 +777,14 @@ export class EditService {
 				locnId: savedLocation?.locnId ?? null,
 			});
 		} catch {
-			this.message.showError({
-				message: 'There was a problem saving the location.',
-			});
+			this.showLocationSaveError();
 		}
+	}
+
+	private showLocationSaveError(): void {
+		this.message.showError({
+			message: 'There was a problem saving the location.',
+		});
 	}
 
 	public async openFolderPicker(

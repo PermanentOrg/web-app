@@ -21,6 +21,7 @@ import { LocationPickerComponent } from '@fileBrowser/components/location-picker
 import { UncertainLocationPickerComponent } from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
 import { CoordinatePickerComponent } from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
+import { GooglePlacesService } from '@shared/services/google-places/google-places.service';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
 
 const mockDataService = {
@@ -38,6 +39,7 @@ describe('EditService', () => {
 	let deviceService: jasmine.SpyObj<DeviceService>;
 	let dialogService: jasmine.SpyObj<DialogCdkService>;
 	let featureFlagService: jasmine.SpyObj<FeatureFlagService>;
+	let googlePlacesService: jasmine.SpyObj<GooglePlacesService>;
 
 	beforeEach(() => {
 		apiService = jasmine.createSpyObj('ApiService', [
@@ -82,6 +84,9 @@ describe('EditService', () => {
 			'isEnabled',
 		]);
 		featureFlagService.isEnabled.and.returnValue(false);
+		googlePlacesService = jasmine.createSpyObj('GooglePlacesService', [
+			'getPlaceAndAddress',
+		]);
 
 		const config = cloneDeep(Testing.BASE_TEST_CONFIG);
 		config.imports.push(NgbTooltipModule);
@@ -97,6 +102,7 @@ describe('EditService', () => {
 				{ provide: DeviceService, useValue: deviceService },
 				{ provide: DialogCdkService, useValue: dialogService },
 				{ provide: FeatureFlagService, useValue: featureFlagService },
+				{ provide: GooglePlacesService, useValue: googlePlacesService },
 			],
 		});
 
@@ -898,6 +904,139 @@ describe('EditService', () => {
 				record,
 				{ latitude: null, longitude: null },
 			);
+		});
+
+		describe('saving a place chosen from Google', () => {
+			const WESTIN_HOUSTON = {
+				name: 'The Westin Houston Downtown',
+				sublocation: '1520 Texas Avenue',
+				city: 'Houston',
+				adminOneName: 'Texas',
+				postalCode: '77002',
+				country: 'United States',
+			};
+
+			beforeEach(() => {
+				googlePlacesService.getPlaceAndAddress.and.resolveTo(WESTIN_HOUSTON);
+			});
+
+			it('should save the place and address without coordinates', async () => {
+				const record = new RecordVO({
+					recordId: 123,
+					LocnVO: { latitude: 29.757, longitude: -95.357 },
+				});
+
+				await service.saveGooglePlace(record, 'westin-houston');
+
+				expect(googlePlacesService.getPlaceAndAddress).toHaveBeenCalledWith(
+					'westin-houston',
+				);
+
+				expect(
+					apiService.record.updateStelaRecordLocation,
+				).toHaveBeenCalledWith(record, {
+					name: 'The Westin Houston Downtown',
+					sublocation: '1520 Texas Avenue',
+					city: 'Houston',
+					state: 'Texas',
+					postalCode: '77002',
+					country: 'United States',
+					precision: null,
+				});
+			});
+
+			it('should clear the address parts the place does not have', async () => {
+				googlePlacesService.getPlaceAndAddress.and.resolveTo({
+					name: 'Texas',
+					adminOneName: 'Texas',
+					country: 'United States',
+				});
+				const record = new RecordVO({
+					recordId: 123,
+					LocnVO: { city: 'Austin', postalCode: '78701' },
+				});
+
+				await service.saveGooglePlace(record, 'texas');
+
+				expect(
+					apiService.record.updateStelaRecordLocation,
+				).toHaveBeenCalledWith(
+					record,
+					jasmine.objectContaining({
+						sublocation: null,
+						city: null,
+						postalCode: null,
+					}),
+				);
+			});
+
+			it('should keep a place approximate and uncertain', async () => {
+				const record = new RecordVO({
+					recordId: 123,
+					LocnVO: { locationPrecision: 'approximate-uncertain' },
+				});
+
+				await service.saveGooglePlace(record, 'westin-houston');
+
+				expect(
+					apiService.record.updateStelaRecordLocation,
+				).toHaveBeenCalledWith(
+					record,
+					jasmine.objectContaining({ precision: 'approximate-uncertain' }),
+				);
+			});
+
+			it('should stop calling a place unknown once it is chosen', async () => {
+				const record = new RecordVO({
+					recordId: 123,
+					LocnVO: { locationPrecision: 'unknown' },
+				});
+
+				await service.saveGooglePlace(record, 'westin-houston');
+
+				expect(
+					apiService.record.updateStelaRecordLocation,
+				).toHaveBeenCalledWith(
+					record,
+					jasmine.objectContaining({ precision: null }),
+				);
+			});
+
+			it('should save a place on a folder to the folder', async () => {
+				const folder = new FolderVO({ folderId: 456 });
+
+				await service.saveGooglePlace(folder, 'westin-houston');
+
+				expect(
+					apiService.folder.updateStelaFolderLocation,
+				).toHaveBeenCalledWith(
+					folder,
+					jasmine.objectContaining({ city: 'Houston' }),
+				);
+			});
+
+			it('should show the saved place on the item', async () => {
+				const record = new RecordVO({ recordId: 123 });
+
+				await service.saveGooglePlace(record, 'westin-houston');
+
+				expect(record.LocnVO).toEqual(SAVED_LOCATION);
+			});
+
+			it('should tell the user and save nothing when Google cannot find the place', async () => {
+				googlePlacesService.getPlaceAndAddress.and.rejectWith(new Error());
+				const record = new RecordVO({ recordId: 123 });
+
+				await service.saveGooglePlace(record, 'westin-houston');
+
+				expect(messageService.showError).toHaveBeenCalledWith({
+					message: 'There was a problem saving the location.',
+				});
+
+				expect(
+					apiService.record.updateStelaRecordLocation,
+				).not.toHaveBeenCalled();
+			});
 		});
 
 		it('should tell the user when the location fails to save', async () => {

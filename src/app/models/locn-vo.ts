@@ -49,6 +49,23 @@ export const locationPrecisionFromQualifiers = ({
 	return null;
 };
 
+// Matches on substrings because a place can be both approximate and uncertain.
+export const locationQualifiersFromPrecision = (
+	precision: LocationPrecision | null | undefined,
+): LocationQualifierFlags => {
+	if (!precision) {
+		return { ...DEFAULT_LOCATION_QUALIFIERS };
+	}
+	if (precision === LocationQualifier.Unknown) {
+		return { ...DEFAULT_LOCATION_QUALIFIERS, unknown: true };
+	}
+	return {
+		approximate: precision.includes(LocationQualifier.Approximate),
+		uncertain: precision.includes(LocationQualifier.Uncertain),
+		unknown: false,
+	};
+};
+
 export interface LocnVOData extends BaseVOData {
 	locnId?: number;
 	timeZoneId?: number;
