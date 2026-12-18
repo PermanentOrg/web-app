@@ -35,6 +35,11 @@
 		gap: 18px;
 		padding: 0 24px;
 		border-right: 1px solid $PR-blue-50;
+		cursor: pointer;
+
+		&:has(input:disabled) {
+			cursor: not-allowed;
+		}
 
 		&:last-child {
 			border-right: none;
@@ -67,7 +72,6 @@
 
 	.pr-toggle-slider {
 		position: absolute;
-		cursor: pointer;
 		inset: 0;
 		background-color: $PR-blue-50;
 		border-radius: 20px;
@@ -101,7 +105,6 @@
 
 	input:disabled + .pr-toggle-slider {
 		opacity: 0.5;
-		cursor: not-allowed;
 	}
 }
 
@@ -109,6 +112,14 @@
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+}
+
+.pr-unknown-place {
+	@include usual-text;
+
+	font-family: UsualRegular, sans-serif;
+	color: $PR-blue-900;
+	margin: 0;
 }
 
 .pr-clear-link {

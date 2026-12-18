@@ -1,4 +1,5 @@
 import {
+	afterNextRender,
 	Component,
 	computed,
 	Inject,
@@ -8,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import {
 	DEFAULT_LOCATION_QUALIFIERS,
 	ItemVO,
@@ -125,18 +127,29 @@ export class UncertainLocationPickerComponent implements OnInit {
 	/** What the other qualifiers held before `Unknown` set them aside. */
 	savedQualifiers = signal<LocationQualifierFlags | null>(null);
 
-	fieldsDisabled = computed(() => this.qualifiers().unknown);
+	isUnknown = computed(() => this.qualifiers().unknown);
+
+	isDialogPinnedToFullFormPosition = signal(false);
+
+	showUnknownPlace = computed(
+		() => this.isUnknown() && this.isDialogPinnedToFullFormPosition(),
+	);
 
 	constructor(
 		@Optional()
 		@Inject(DIALOG_DATA)
 		public dialogData: UncertainLocationPickerData,
 		@Optional() private dialogRef: DialogRef<UncertainLocationResult>,
+		private overlay: Overlay,
 	) {
 		if (this.dialogData) {
 			this.item = this.dialogData.item;
 			this.profileItem = this.dialogData.profileItem;
 		}
+		afterNextRender(() => {
+			this.pinDialogTop();
+			this.isDialogPinnedToFullFormPosition.set(true);
+		});
 	}
 
 	ngOnInit(): void {
@@ -191,6 +204,22 @@ export class UncertainLocationPickerComponent implements OnInit {
 		}
 		this.savedQualifiers.set(this.qualifiers());
 		this.qualifiers.set({ ...DEFAULT_LOCATION_QUALIFIERS, unknown: true });
+	}
+
+	private pinDialogTop(): void {
+		const overlayRef = this.dialogRef?.overlayRef;
+		if (!overlayRef) {
+			return;
+		}
+		const { top } = overlayRef.overlayElement.getBoundingClientRect();
+		const topOnScreen = Math.max(0, top);
+		overlayRef.updatePositionStrategy(
+			this.overlay
+				.position()
+				.global()
+				.centerHorizontally()
+				.top(`${topOnScreen}px`),
+		);
 	}
 
 	private clearedLocation(): LocnVOData {

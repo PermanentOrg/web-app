@@ -14,7 +14,7 @@
 							type="checkbox"
 							[checked]="qualifiers()[option.key]"
 							[disabled]="
-								option.key !== LocationQualifier.Unknown && fieldsDisabled()
+								option.key !== LocationQualifier.Unknown && isUnknown()
 							"
 							(change)="onQualifierChange(option.key)"
 						/>
@@ -24,25 +24,27 @@
 			}
 		</div>
 
-		<pr-icon-text-input
-			[icon]="nameIcon"
-			label="Name this place"
-			[disabled]="fieldsDisabled()"
-			[value]="location().name ?? ''"
-			(valueChange)="setField('name', $event)"
-		/>
+		@if (showUnknownPlace()) {
+			<p class="pr-unknown-place">Unknown place and address</p>
+		} @else {
+			<pr-icon-text-input
+				[icon]="nameIcon"
+				label="Name this place"
+				[value]="location().name ?? ''"
+				(valueChange)="setField('name', $event)"
+			/>
 
-		<div class="pr-address-fields">
-			@for (field of fields; track field.key) {
-				<pr-icon-text-input
-					[icon]="field.icon"
-					[label]="field.label"
-					[disabled]="fieldsDisabled()"
-					[value]="location()[field.key] ?? ''"
-					(valueChange)="setField(field.key, $event)"
-				/>
-			}
-		</div>
+			<div class="pr-address-fields">
+				@for (field of fields; track field.key) {
+					<pr-icon-text-input
+						[icon]="field.icon"
+						[label]="field.label"
+						[value]="location()[field.key] ?? ''"
+						(valueChange)="setField(field.key, $event)"
+					/>
+				}
+			</div>
+		}
 	</div>
 
 	<button
