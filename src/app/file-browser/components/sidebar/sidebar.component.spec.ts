@@ -104,8 +104,8 @@ const mockDataService = {
 const mockEditService = {
 	openLocationDialog: (_: any) => {},
 	openCoordinateDialog: (_: any) => {},
-	saveItemCoordinates: async (_item: any, _coordinates: any) => {},
-	saveGooglePlace: async (_item: any, _placeId: any) => {},
+	saveItemCoordinates: async (_item: any, _coordinates: any) => true,
+	saveGooglePlace: async (_item: any, _placeId: any) => null,
 	saveItemVoProperty: (_item: any, _prop: any, _value: any) => {},
 	saveItemVoProperties: (_item: any, _changes: any, _whitelist: any) => {},
 };
@@ -267,6 +267,123 @@ describe('SidebarComponent', () => {
 			component.selectedItem,
 			'westin-houston',
 		);
+	});
+
+	describe('suggested coordinates', () => {
+		const WESTIN_HOUSTON_COORDINATES = {
+			latitude: 29.7572,
+			longitude: -95.3573,
+		};
+		const WESTIN_HOUSTON = {
+			placeId: 'westin-houston',
+			name: 'The Westin Houston Downtown',
+			address: '1520 Texas Ave, Houston, TX 77002, United States',
+		};
+		let editService: EditService;
+		let record: RecordVO;
+
+		const pickTheWestin = async (): Promise<void> => {
+			await component.onPlaceSuggestionChosen(WESTIN_HOUSTON);
+		};
+
+		beforeEach(() => {
+			editService = TestBed.inject(EditService);
+			spyOn(editService, 'saveGooglePlace').and.resolveTo(
+				WESTIN_HOUSTON_COORDINATES,
+			);
+			record = new RecordVO({ recordId: 1 });
+			selectedItemsSubject.next(new Set([record]));
+		});
+
+		it('should suggest the coordinates of the chosen place', async () => {
+			await pickTheWestin();
+
+			expect(component.coordinatesSuggestion).toEqual({
+				item: record,
+				coordinates: WESTIN_HOUSTON_COORDINATES,
+			});
+		});
+
+		it('should suggest nothing when the place brings no coordinates', async () => {
+			(editService.saveGooglePlace as jasmine.Spy).and.resolveTo(null);
+
+			await pickTheWestin();
+
+			expect(component.coordinatesSuggestion).toBeNull();
+		});
+
+		it('should not suggest on another item selected while the place saved', async () => {
+			const placeSave = Promise.withResolvers<unknown>();
+			(editService.saveGooglePlace as jasmine.Spy).and.returnValue(
+				placeSave.promise,
+			);
+			const choosing = pickTheWestin();
+
+			selectedItemsSubject.next(new Set([new RecordVO({ recordId: 2 })]));
+			placeSave.resolve(WESTIN_HOUSTON_COORDINATES);
+			await choosing;
+
+			expect(component.coordinatesSuggestion).toBeNull();
+		});
+
+		it('should drop the suggestion when another item is selected', async () => {
+			await pickTheWestin();
+
+			selectedItemsSubject.next(new Set([new RecordVO({ recordId: 2 })]));
+
+			expect(component.coordinatesSuggestion).toBeNull();
+		});
+
+		it('should keep the suggestion when the same item is selected again', async () => {
+			await pickTheWestin();
+
+			selectedItemsSubject.next(new Set([record]));
+
+			expect(component.coordinatesSuggestion).not.toBeNull();
+		});
+
+		it('should save accepted coordinates and stop suggesting them', async () => {
+			spyOn(editService, 'saveItemCoordinates').and.resolveTo(true);
+			await pickTheWestin();
+
+			await component.onSuggestedCoordinatesAccepted();
+
+			expect(editService.saveItemCoordinates).toHaveBeenCalledWith(
+				record,
+				WESTIN_HOUSTON_COORDINATES,
+			);
+
+			expect(component.coordinatesSuggestion).toBeNull();
+		});
+
+		it('should offer the suggestion again when it fails to save', async () => {
+			spyOn(editService, 'saveItemCoordinates').and.resolveTo(false);
+			await pickTheWestin();
+
+			await component.onSuggestedCoordinatesAccepted();
+
+			expect(component.coordinatesSuggestion?.coordinates).toEqual(
+				WESTIN_HOUSTON_COORDINATES,
+			);
+		});
+
+		it('should save nothing when the suggestion is dismissed', async () => {
+			spyOn(editService, 'saveItemCoordinates');
+			await pickTheWestin();
+
+			component.onSuggestedCoordinatesDismissed();
+
+			expect(component.coordinatesSuggestion).toBeNull();
+			expect(editService.saveItemCoordinates).not.toHaveBeenCalled();
+		});
+
+		it('should drop the suggestion once coordinates are typed in', async () => {
+			await pickTheWestin();
+
+			await component.onCoordinatesChange({ latitude: 38.78, longitude: -9.5 });
+
+			expect(component.coordinatesSuggestion).toBeNull();
+		});
 	});
 
 	it('should open the coordinate dialog when the map is asked for', () => {

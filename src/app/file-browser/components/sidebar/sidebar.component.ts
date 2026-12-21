@@ -26,6 +26,12 @@ import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag
 import { EditDateTimeModalService } from '../edit-date-time-modal/edit-date-time-modal.service';
 
 type SidebarTab = 'info' | 'details' | 'sharing' | 'views';
+
+interface CoordinatesSuggestion {
+	item: ItemVO;
+	coordinates: Coordinates;
+}
+
 @Component({
 	selector: 'pr-sidebar',
 	templateUrl: './sidebar.component.html',
@@ -55,6 +61,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 
 	showEdtfDatePicker: boolean;
 	showUncertainLocations: boolean;
+	coordinatesSuggestion: CoordinatesSuggestion | null = null;
 
 	displayTimeObject: DateTimeModel | null = null;
 
@@ -129,6 +136,8 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 					this.selectedItem = null;
 					this.selectedItems = Array.from(selectedItems.keys());
 				}
+
+				this.dropCoordinatesSuggestionOfAnotherItem();
 
 				this.isRootFolder = this.selectedItem?.type?.includes('root');
 				this.isPublicItem =
@@ -302,14 +311,48 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 	}
 
 	async onCoordinatesChange(coordinates: Coordinates | null) {
+		this.coordinatesSuggestion = null;
 		await this.editService.saveItemCoordinates(this.selectedItem, coordinates);
 	}
 
 	async onPlaceSuggestionChosen(suggestion: PlaceSuggestion) {
-		await this.editService.saveGooglePlace(
-			this.selectedItem,
+		const item = this.selectedItem;
+		this.coordinatesSuggestion = null;
+		const suggestedCoordinates = await this.editService.saveGooglePlace(
+			item,
 			suggestion.placeId,
 		);
+		if (suggestedCoordinates && item === this.selectedItem) {
+			this.coordinatesSuggestion = { item, coordinates: suggestedCoordinates };
+		}
+	}
+
+	async onSuggestedCoordinatesAccepted() {
+		const acceptedSuggestion = this.coordinatesSuggestion;
+		if (!acceptedSuggestion) {
+			return;
+		}
+		this.coordinatesSuggestion = null;
+		const isSaved = await this.editService.saveItemCoordinates(
+			acceptedSuggestion.item,
+			acceptedSuggestion.coordinates,
+		);
+		const canOfferItAgain =
+			!this.coordinatesSuggestion &&
+			acceptedSuggestion.item === this.selectedItem;
+		if (!isSaved && canOfferItAgain) {
+			this.coordinatesSuggestion = acceptedSuggestion;
+		}
+	}
+
+	onSuggestedCoordinatesDismissed() {
+		this.coordinatesSuggestion = null;
+	}
+
+	private dropCoordinatesSuggestionOfAnotherItem(): void {
+		if (this.coordinatesSuggestion?.item !== this.selectedItem) {
+			this.coordinatesSuggestion = null;
+		}
 	}
 
 	onCoordinatesMapRequested() {

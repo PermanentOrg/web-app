@@ -151,10 +151,13 @@
 				[location]="selectedItem.LocnVO"
 				[canEdit]="canEdit"
 				[itemId]="selectedItem.folder_linkId"
+				[suggestedCoordinates]="coordinatesSuggestion?.coordinates ?? null"
 				(coordinatesChange)="onCoordinatesChange($event)"
 				(coordinatesMapRequested)="onCoordinatesMapRequested()"
 				(placeRequested)="onLocationClick()"
 				(placeSuggestionChosen)="onPlaceSuggestionChosen($event)"
+				(suggestedCoordinatesAccepted)="onSuggestedCoordinatesAccepted()"
+				(suggestedCoordinatesDismissed)="onSuggestedCoordinatesDismissed()"
 			/>
 		} @else {
 			<pr-sidebar-location
