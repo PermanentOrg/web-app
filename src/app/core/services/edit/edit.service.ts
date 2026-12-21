@@ -15,7 +15,6 @@ import {
 	FolderVOData,
 	RecordVOData,
 	ShareVO,
-	LocnVOData,
 	locationQualifiersFromPrecision,
 } from '@root/app/models';
 
@@ -62,7 +61,10 @@ import {
 } from '@shared/utilities/stela-location-input';
 import type { StelaLocationInput } from '@shared/services/api/record.repo';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
-import { GooglePlacesService } from '@shared/services/google-places/google-places.service';
+import {
+	GooglePlacesService,
+	PlaceDetails,
+} from '@shared/services/google-places/google-places.service';
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
 
@@ -738,35 +740,45 @@ export class EditService {
 	public async saveItemCoordinates(
 		item: ItemVO,
 		coordinates: Coordinates | null,
-	): Promise<void> {
-		await this.saveItemLocation(
+	): Promise<boolean> {
+		return await this.saveItemLocation(
 			item,
 			buildCoordinatesLocationInput(coordinates),
 		);
 	}
 
-	public async saveGooglePlace(item: ItemVO, placeId: string): Promise<void> {
-		let placeAndAddress: LocnVOData;
+	public async saveGooglePlace(
+		item: ItemVO,
+		placeId: string,
+	): Promise<Coordinates | null> {
+		let placeDetails: PlaceDetails;
 		try {
-			placeAndAddress = await this.googlePlaces.getPlaceAndAddress(placeId);
+			placeDetails = await this.googlePlaces.getPlaceDetails(placeId);
 		} catch {
 			this.showLocationSaveError();
-			return;
+			return null;
 		}
 		const qualifiersOnceThePlaceIsKnown = {
 			...locationQualifiersFromPrecision(item.LocnVO?.locationPrecision),
 			unknown: false,
 		};
-		await this.saveItemLocation(
+		const isPlaceSaved = await this.saveItemLocation(
 			item,
-			buildPlaceLocationInput(placeAndAddress, qualifiersOnceThePlaceIsKnown),
+			buildPlaceLocationInput(
+				placeDetails.placeAndAddress,
+				qualifiersOnceThePlaceIsKnown,
+			),
 		);
+		const isMissingCoordinates = coordinatesFromLocation(item.LocnVO) === null;
+		return isPlaceSaved && isMissingCoordinates
+			? placeDetails.coordinates
+			: null;
 	}
 
 	private async saveItemLocation(
 		item: ItemVO,
 		location: StelaLocationInput,
-	): Promise<void> {
+	): Promise<boolean> {
 		try {
 			const savedLocation =
 				item instanceof RecordVO
@@ -776,8 +788,10 @@ export class EditService {
 				LocnVO: savedLocation,
 				locnId: savedLocation?.locnId ?? null,
 			});
+			return true;
 		} catch {
 			this.showLocationSaveError();
+			return false;
 		}
 	}
 
