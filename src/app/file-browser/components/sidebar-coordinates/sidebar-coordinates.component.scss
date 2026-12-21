@@ -22,15 +22,82 @@
 	color: $PR-blue-900;
 }
 
-.pr-sidebar-coordinates-edit {
+.pr-sidebar-coordinates-row-editable {
 	@extend %unstyled-button;
 
+	width: calc(100% + 16px);
+	margin: 0 -8px;
+	padding: 0 8px;
+	border-radius: 6px;
+	color: $PR-blue-900;
+	text-align: left;
+
+	&:hover,
+	&:focus-visible {
+		background: $PR-blue-25;
+
+		.pr-sidebar-coordinates-edit {
+			color: $PR-blue-900;
+		}
+	}
+}
+
+.pr-sidebar-coordinates-edit {
+	flex-shrink: 0;
 	padding: 4px;
+	color: $PR-blue-400;
+}
+
+.pr-sidebar-coordinates-suggestion {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px 0;
+	color: $PR-blue-900;
+}
+
+.pr-sidebar-coordinates-suggestion-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.pr-sidebar-coordinates-suggestion-label {
+	color: $PR-blue-400;
+}
+
+.pr-sidebar-coordinates-suggestion-actions {
+	display: flex;
+	gap: 16px;
+}
+
+%suggestion-button {
+	@extend %unstyled-button;
+
+	display: flex;
+	padding: 0;
+}
+
+.pr-sidebar-coordinates-reject {
+	@extend %suggestion-button;
+
 	color: $PR-blue-400;
 
 	&:hover,
 	&:focus-visible {
 		color: $PR-blue-900;
+	}
+}
+
+.pr-sidebar-coordinates-accept {
+	@extend %suggestion-button;
+
+	color: $PR-green-500;
+
+	&:hover,
+	&:focus-visible {
+		color: $PR-green-700;
 	}
 }
 

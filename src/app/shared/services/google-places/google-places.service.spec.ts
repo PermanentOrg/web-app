@@ -4,7 +4,15 @@ import { GooglePlacesService } from './google-places.service';
 interface FakePlace {
 	name?: string;
 	address_components?: Array<{ long_name: string; types: string[] }>;
+	geometry?: { location: { lat: () => number; lng: () => number } };
 }
+
+const atLatitudeAndLongitude = (
+	latitude: number,
+	longitude: number,
+): FakePlace['geometry'] => ({
+	location: { lat: () => latitude, lng: () => longitude },
+});
 
 const WESTIN_HOUSTON: FakePlace = {
 	name: 'The Westin Houston Downtown',
@@ -17,6 +25,7 @@ const WESTIN_HOUSTON: FakePlace = {
 		{ long_name: 'United States', types: ['country', 'political'] },
 		{ long_name: '77002', types: ['postal_code'] },
 	],
+	geometry: atLatitudeAndLongitude(29.7572, -95.3573),
 };
 
 describe('GooglePlacesService', () => {
@@ -157,11 +166,14 @@ describe('GooglePlacesService', () => {
 		});
 	});
 
-	describe('getPlaceAndAddress', () => {
+	describe('getPlaceDetails', () => {
 		it('should turn the place into a place name and address', async () => {
 			answerDetailsWith(WESTIN_HOUSTON);
 
-			expect(await service.getPlaceAndAddress('westin-houston')).toEqual({
+			const { placeAndAddress } =
+				await service.getPlaceDetails('westin-houston');
+
+			expect(placeAndAddress).toEqual({
 				name: 'The Westin Houston Downtown',
 				sublocation: '1520 Texas Avenue',
 				city: 'Houston',
@@ -171,15 +183,31 @@ describe('GooglePlacesService', () => {
 			});
 		});
 
-		it('should ask Google only for the name and address, not the coordinates', async () => {
+		it('should suggest the coordinates Google has for the place', async () => {
 			answerDetailsWith(WESTIN_HOUSTON);
 
-			await service.getPlaceAndAddress('westin-houston');
+			const { coordinates } = await service.getPlaceDetails('westin-houston');
+
+			expect(coordinates).toEqual({ latitude: 29.7572, longitude: -95.3573 });
+		});
+
+		it('should suggest no coordinates when Google has none for the place', async () => {
+			answerDetailsWith({ ...WESTIN_HOUSTON, geometry: undefined });
+
+			const { coordinates } = await service.getPlaceDetails('westin-houston');
+
+			expect(coordinates).toBeNull();
+		});
+
+		it('should ask Google only for the name, address and location', async () => {
+			answerDetailsWith(WESTIN_HOUSTON);
+
+			await service.getPlaceDetails('westin-houston');
 
 			expect(getDetails).toHaveBeenCalledWith(
 				jasmine.objectContaining({
 					placeId: 'westin-houston',
-					fields: ['name', 'address_components'],
+					fields: ['name', 'address_components', 'geometry.location'],
 				}),
 				jasmine.any(Function),
 			);
@@ -194,9 +222,9 @@ describe('GooglePlacesService', () => {
 				],
 			});
 
-			const place = await service.getPlaceAndAddress('pump-room');
+			const { placeAndAddress } = await service.getPlaceDetails('pump-room');
 
-			expect(place.city).toBe('Harrogate');
+			expect(placeAndAddress.city).toBe('Harrogate');
 		});
 
 		it('should leave out the address parts a place does not have', async () => {
@@ -208,7 +236,9 @@ describe('GooglePlacesService', () => {
 				],
 			});
 
-			expect(await service.getPlaceAndAddress('texas')).toEqual({
+			const { placeAndAddress } = await service.getPlaceDetails('texas');
+
+			expect(placeAndAddress).toEqual({
 				name: 'Texas',
 				sublocation: undefined,
 				city: undefined,
@@ -224,7 +254,7 @@ describe('GooglePlacesService', () => {
 			const searchSessionToken =
 				getPlacePredictions.calls.mostRecent().args[0].sessionToken;
 
-			await service.getPlaceAndAddress('westin-houston');
+			await service.getPlaceDetails('westin-houston');
 
 			expect(getDetails.calls.mostRecent().args[0].sessionToken).toBe(
 				searchSessionToken,
@@ -234,7 +264,7 @@ describe('GooglePlacesService', () => {
 		it('should start a new session for the next search', async () => {
 			answerDetailsWith(WESTIN_HOUSTON);
 			await service.searchPlaces('The Westin');
-			await service.getPlaceAndAddress('westin-houston');
+			await service.getPlaceDetails('westin-houston');
 
 			await service.searchPlaces('Sydney');
 
@@ -245,7 +275,7 @@ describe('GooglePlacesService', () => {
 			(window as any).google = undefined;
 
 			await expectAsync(
-				service.getPlaceAndAddress('westin-houston'),
+				service.getPlaceDetails('westin-houston'),
 			).toBeRejected();
 		});
 
@@ -253,7 +283,7 @@ describe('GooglePlacesService', () => {
 			answerDetailsWith(null, 'NOT_FOUND');
 
 			await expectAsync(
-				service.getPlaceAndAddress('westin-houston'),
+				service.getPlaceDetails('westin-houston'),
 			).toBeRejected();
 		});
 	});

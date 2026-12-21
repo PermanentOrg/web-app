@@ -5,7 +5,7 @@ import { cloneDeep } from 'lodash';
 import { EditService } from '@core/services/edit/edit.service';
 import { ApiService } from '@shared/services/api/api.service';
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
-import { ArchiveVO, FolderVO, RecordVO } from '@models/index';
+import { ArchiveVO, FolderVO, LocnVOData, RecordVO } from '@models/index';
 import { AccountService } from '@shared/services/account/account.service';
 import { RecordRepo } from '@shared/services/api/record.repo';
 import { FolderRepo } from '@shared/services/api/folder.repo';
@@ -85,7 +85,7 @@ describe('EditService', () => {
 		]);
 		featureFlagService.isEnabled.and.returnValue(false);
 		googlePlacesService = jasmine.createSpyObj('GooglePlacesService', [
-			'getPlaceAndAddress',
+			'getPlaceDetails',
 		]);
 
 		const config = cloneDeep(Testing.BASE_TEST_CONFIG);
@@ -895,6 +895,15 @@ describe('EditService', () => {
 			);
 		});
 
+		it('should report coordinates that saved', async () => {
+			const isSaved = await service.saveItemCoordinates(
+				new RecordVO({ recordId: 123 }),
+				{ latitude: 38.78, longitude: -9.5 },
+			);
+
+			expect(isSaved).toBeTrue();
+		});
+
 		it('should clear coordinates removed in the sidebar', async () => {
 			const record = new RecordVO({ recordId: 123 });
 
@@ -916,8 +925,26 @@ describe('EditService', () => {
 				country: 'United States',
 			};
 
+			const WESTIN_HOUSTON_COORDINATES = {
+				latitude: 29.7572,
+				longitude: -95.3573,
+			};
+
+			const answerPlaceDetailsWith = (placeAndAddress: LocnVOData): void => {
+				googlePlacesService.getPlaceDetails.and.resolveTo({
+					placeAndAddress,
+					coordinates: WESTIN_HOUSTON_COORDINATES,
+				});
+			};
+
+			const saveStelaRecordLocationAs = (savedLocation: LocnVOData): void => {
+				(
+					apiService.record.updateStelaRecordLocation as jasmine.Spy
+				).and.resolveTo(savedLocation);
+			};
+
 			beforeEach(() => {
-				googlePlacesService.getPlaceAndAddress.and.resolveTo(WESTIN_HOUSTON);
+				answerPlaceDetailsWith(WESTIN_HOUSTON);
 			});
 
 			it('should save the place and address without coordinates', async () => {
@@ -928,7 +955,7 @@ describe('EditService', () => {
 
 				await service.saveGooglePlace(record, 'westin-houston');
 
-				expect(googlePlacesService.getPlaceAndAddress).toHaveBeenCalledWith(
+				expect(googlePlacesService.getPlaceDetails).toHaveBeenCalledWith(
 					'westin-houston',
 				);
 
@@ -946,7 +973,7 @@ describe('EditService', () => {
 			});
 
 			it('should clear the address parts the place does not have', async () => {
-				googlePlacesService.getPlaceAndAddress.and.resolveTo({
+				answerPlaceDetailsWith({
 					name: 'Texas',
 					adminOneName: 'Texas',
 					country: 'United States',
@@ -1023,8 +1050,50 @@ describe('EditService', () => {
 				expect(record.LocnVO).toEqual(SAVED_LOCATION);
 			});
 
+			it('should suggest the place coordinates when the item has none', async () => {
+				saveStelaRecordLocationAs({ name: 'The Westin Houston Downtown' });
+				const record = new RecordVO({ recordId: 123 });
+
+				const suggestedCoordinates = await service.saveGooglePlace(
+					record,
+					'westin-houston',
+				);
+
+				expect(suggestedCoordinates).toEqual(WESTIN_HOUSTON_COORDINATES);
+			});
+
+			it('should suggest no coordinates when the item already has some', async () => {
+				saveStelaRecordLocationAs({
+					name: 'The Westin Houston Downtown',
+					latitude: 38.78,
+					longitude: -9.5,
+				});
+				const record = new RecordVO({ recordId: 123 });
+
+				const suggestedCoordinates = await service.saveGooglePlace(
+					record,
+					'westin-houston',
+				);
+
+				expect(suggestedCoordinates).toBeNull();
+			});
+
+			it('should suggest no coordinates when the place fails to save', async () => {
+				(
+					apiService.record.updateStelaRecordLocation as jasmine.Spy
+				).and.rejectWith(new Error());
+				const record = new RecordVO({ recordId: 123 });
+
+				const suggestedCoordinates = await service.saveGooglePlace(
+					record,
+					'westin-houston',
+				);
+
+				expect(suggestedCoordinates).toBeNull();
+			});
+
 			it('should tell the user and save nothing when Google cannot find the place', async () => {
-				googlePlacesService.getPlaceAndAddress.and.rejectWith(new Error());
+				googlePlacesService.getPlaceDetails.and.rejectWith(new Error());
 				const record = new RecordVO({ recordId: 123 });
 
 				await service.saveGooglePlace(record, 'westin-houston');
@@ -1048,7 +1117,9 @@ describe('EditService', () => {
 				apiService.record.updateStelaRecordLocation as jasmine.Spy
 			).and.rejectWith(new Error());
 
-			await service.saveItemCoordinates(record, null);
+			const isSaved = await service.saveItemCoordinates(record, null);
+
+			expect(isSaved).toBeFalse();
 
 			expect(messageService.showError).toHaveBeenCalledWith({
 				message: 'There was a problem saving the location.',

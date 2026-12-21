@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { LocnVOData } from '@models';
+import { Coordinates } from '@shared/utilities/coordinates';
 
 export interface PlaceSuggestion {
 	placeId: string;
@@ -7,7 +8,17 @@ export interface PlaceSuggestion {
 	address: string;
 }
 
-const PLACE_AND_ADDRESS_FIELDS = ['name', 'address_components'];
+export interface PlaceDetails {
+	placeAndAddress: LocnVOData;
+	coordinates: Coordinates | null;
+}
+
+// geometry.location is billed in the same Basic Data tier as the name and address.
+const PLACE_DETAILS_FIELDS = [
+	'name',
+	'address_components',
+	'geometry.location',
+];
 
 const isPlacesLibraryLoaded = (): boolean =>
 	typeof google !== 'undefined' && !!google.maps?.places;
@@ -52,6 +63,15 @@ const convertPlaceToPlaceAndAddress = (
 	};
 };
 
+const convertPlaceToCoordinates = (
+	place: google.maps.places.PlaceResult,
+): Coordinates | null => {
+	const location = place.geometry?.location;
+	return location
+		? { latitude: location.lat(), longitude: location.lng() }
+		: null;
+};
+
 // Uses the classic Places API: our key is refused by Places API (New).
 @Injectable({
 	providedIn: 'root',
@@ -83,7 +103,7 @@ export class GooglePlacesService {
 		}
 	}
 
-	public async getPlaceAndAddress(placeId: string): Promise<LocnVOData> {
+	public async getPlaceDetails(placeId: string): Promise<PlaceDetails> {
 		if (!isPlacesLibraryLoaded()) {
 			throw new Error('Google Places is not loaded.');
 		}
@@ -91,10 +111,13 @@ export class GooglePlacesService {
 		this.sessionToken = null;
 		const place = await this.fetchPlaceDetails({
 			placeId,
-			fields: PLACE_AND_ADDRESS_FIELDS,
+			fields: PLACE_DETAILS_FIELDS,
 			sessionToken,
 		});
-		return convertPlaceToPlaceAndAddress(place);
+		return {
+			placeAndAddress: convertPlaceToPlaceAndAddress(place),
+			coordinates: convertPlaceToCoordinates(place),
+		};
 	}
 
 	private async fetchPlaceDetails(

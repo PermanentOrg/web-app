@@ -42,18 +42,47 @@
 		</div>
 	</form>
 } @else if (formattedCoordinates(); as coordinates) {
-	<div class="pr-sidebar-coordinates-row">
-		<span class="pr-sidebar-coordinates-value">{{ coordinates }}</span>
-		@if (canEdit()) {
-			<button
-				type="button"
-				class="pr-sidebar-coordinates-edit"
-				aria-label="Edit coordinates"
-				(click)="startEditing()"
-			>
-				<fa-icon [icon]="editIcon" />
-			</button>
-		}
+	@if (canEdit()) {
+		<button
+			type="button"
+			class="pr-sidebar-coordinates-row pr-sidebar-coordinates-row-editable"
+			[attr.aria-label]="'Edit coordinates: ' + coordinates"
+			(click)="startEditing()"
+		>
+			<span class="pr-sidebar-coordinates-value">{{ coordinates }}</span>
+			<fa-icon class="pr-sidebar-coordinates-edit" [icon]="editIcon" />
+		</button>
+	} @else {
+		<div class="pr-sidebar-coordinates-row">
+			<span class="pr-sidebar-coordinates-value">{{ coordinates }}</span>
+		</div>
+	}
+} @else if (formattedSuggestedCoordinates(); as suggestion) {
+	<div class="pr-sidebar-coordinates-suggestion">
+		<div class="pr-sidebar-coordinates-suggestion-header">
+			<span class="pr-sidebar-coordinates-suggestion-label">Suggested:</span>
+			<div class="pr-sidebar-coordinates-suggestion-actions">
+				<button
+					type="button"
+					class="pr-sidebar-coordinates-reject"
+					aria-label="Discard suggested coordinates"
+					(click)="suggestionRejected.emit()"
+				>
+					<fa-icon [icon]="rejectIcon" />
+				</button>
+				<button
+					type="button"
+					class="pr-sidebar-coordinates-accept"
+					aria-label="Save suggested coordinates"
+					(click)="suggestionAccepted.emit()"
+				>
+					<fa-icon [icon]="acceptIcon" />
+				</button>
+			</div>
+		</div>
+		<span class="pr-sidebar-coordinates-suggestion-value">{{
+			suggestion
+		}}</span>
 	</div>
 } @else if (canEdit()) {
 	<pr-sidebar-add-prompt label="Add coordinates…" (add)="startEditing()" />

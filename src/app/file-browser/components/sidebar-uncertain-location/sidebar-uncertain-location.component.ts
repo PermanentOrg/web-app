@@ -36,11 +36,14 @@ export class SidebarUncertainLocationComponent {
 	location = input<LocnVOData | null>(null);
 	canEdit = input(false);
 	itemId = input<unknown>();
+	suggestedCoordinates = input<Coordinates | null>(null);
 
 	coordinatesChange = output<Coordinates | null>();
 	coordinatesMapRequested = output<void>();
 	placeRequested = output<void>();
 	placeSuggestionChosen = output<PlaceSuggestion>();
+	suggestedCoordinatesAccepted = output<void>();
+	suggestedCoordinatesDismissed = output<void>();
 
 	readonly editIcon = faPenToSquare;
 
@@ -65,6 +68,7 @@ export class SidebarUncertainLocationComponent {
 	);
 
 	public startSearchingForPlace(): void {
+		this.suggestedCoordinatesDismissed.emit();
 		this.isSearchingForPlace.set(true);
 	}
 
