@@ -343,4 +343,46 @@ describe('SidebarUncertainLocationComponent', () => {
 
 		expect(query('.pr-sidebar-coordinates-editor')).toBeNull();
 	});
+
+	describe('with suggested coordinates', () => {
+		const WESTIN_HOUSTON_PLACE = { name: 'The Westin Houston Downtown' };
+		let acceptances: number;
+		let dismissals: number;
+
+		beforeEach(() => {
+			acceptances = 0;
+			dismissals = 0;
+			fixture.componentInstance.suggestedCoordinatesAccepted.subscribe(
+				() => (acceptances += 1),
+			);
+			fixture.componentInstance.suggestedCoordinatesDismissed.subscribe(
+				() => (dismissals += 1),
+			);
+			fixture.componentRef.setInput('suggestedCoordinates', LISBON);
+			render(WESTIN_HOUSTON_PLACE, true);
+		});
+
+		it('should show the suggestion in place of the coordinates prompt', () => {
+			expect(query('.pr-sidebar-coordinates-suggestion')).not.toBeNull();
+			expect(promptLabels()).toEqual([]);
+		});
+
+		it('should pass on an accepted suggestion', () => {
+			click('.pr-sidebar-coordinates-accept');
+
+			expect(acceptances).toBe(1);
+		});
+
+		it('should pass on a rejected suggestion', () => {
+			click('.pr-sidebar-coordinates-reject');
+
+			expect(dismissals).toBe(1);
+		});
+
+		it('should drop the suggestion when the place search opens', () => {
+			click('.pr-sidebar-uncertain-location-place-editable');
+
+			expect(dismissals).toBe(1);
+		});
+	});
 });

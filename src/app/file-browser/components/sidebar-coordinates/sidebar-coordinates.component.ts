@@ -12,8 +12,10 @@ import {
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
 	faArrowTurnDownLeft,
+	faCheck,
 	faLocationCrosshairs,
 	faPenToSquare,
+	faXmark,
 } from '@fortawesome/pro-regular-svg-icons';
 import { LocnVOData } from '@models';
 import { SidebarAddPromptComponent } from '@fileBrowser/components/sidebar-add-prompt/sidebar-add-prompt.component';
@@ -35,13 +37,18 @@ export class SidebarCoordinatesComponent {
 	location = input<LocnVOData | null>(null);
 	canEdit = input(false);
 	itemId = input<unknown>();
+	suggestedCoordinates = input<Coordinates | null>(null);
 
 	coordinatesChange = output<Coordinates | null>();
 	mapRequested = output<void>();
+	suggestionAccepted = output<void>();
+	suggestionRejected = output<void>();
 
 	readonly editIcon = faPenToSquare;
 	readonly mapIcon = faLocationCrosshairs;
 	readonly submitIcon = faArrowTurnDownLeft;
+	readonly acceptIcon = faCheck;
+	readonly rejectIcon = faXmark;
 
 	isEditing = linkedSignal({
 		source: this.itemId,
@@ -56,6 +63,15 @@ export class SidebarCoordinatesComponent {
 	formattedCoordinates = computed(() => {
 		const coordinates = this.storedCoordinates();
 		return coordinates ? formatCoordinates(coordinates) : null;
+	});
+
+	formattedSuggestedCoordinates = computed(() => {
+		const suggestedCoordinates = this.suggestedCoordinates();
+		const canTakeSuggestion =
+			this.canEdit() && this.storedCoordinates() === null;
+		return suggestedCoordinates && canTakeSuggestion
+			? formatCoordinates(suggestedCoordinates)
+			: null;
 	});
 
 	isDraftEmpty = computed(() => this.draft().trim() === '');
