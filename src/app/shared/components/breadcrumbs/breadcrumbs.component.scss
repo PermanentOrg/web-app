@@ -77,6 +77,36 @@ pr-breadcrumb {
 	}
 }
 
+.breadcrumbs-single-line {
+	flex-wrap: nowrap;
+	overflow: hidden;
+
+	pr-breadcrumb {
+		white-space: nowrap;
+
+		a,
+		.current {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.separator {
+			flex: 0 0 auto;
+		}
+
+		&:last-of-type {
+			flex-shrink: 0;
+			max-width: 100%;
+		}
+	}
+
+	.breadcrumb-shares {
+		flex: 0 0 auto;
+	}
+}
+
 .breadcrumb-shares {
 	margin-left: 10px;
 	width: 1.5rem;

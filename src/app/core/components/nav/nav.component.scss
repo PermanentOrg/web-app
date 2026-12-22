@@ -51,6 +51,16 @@ nav.navbar {
 
 	pr-breadcrumbs {
 		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.new-app-link {
+		flex: 0 0 auto;
+		display: none;
+		width: auto;
+		margin: 0 $grid-unit;
+		font-weight: $font-weight-bold;
+		white-space: nowrap;
 	}
 
 	.sidebar-align {
@@ -87,6 +97,10 @@ nav.navbar {
 		min-height: $breadcrumb-height-desktop;
 		padding-left: 1 * $grid-unit;
 		box-shadow: none;
+
+		.new-app-link {
+			display: flex;
+		}
 
 		.sidebar-align {
 			display: flex;

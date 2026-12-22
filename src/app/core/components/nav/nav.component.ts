@@ -13,7 +13,15 @@ import { DialogCdkService } from '@root/app/dialog-cdk/dialog-cdk.service';
 import { NotificationDialogComponent } from '@root/app/notifications/components/notification-dialog/notification-dialog.component';
 import { Overlay } from '@angular/cdk/overlay';
 import { FolderVO } from '@models/folder-vo';
-import { isAppsRootFolder, isShareRootFolder } from '@models/folder-type';
+import {
+	isAppsRootFolder,
+	isPrivateFolder,
+	isShareRootFolder,
+} from '@models/folder-type';
+import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
+
+export const NEW_APP_DASHBOARD_URL = '/next/';
+export const NEW_APP_FEATURE_FLAG = 'new-web-app';
 
 @Component({
 	selector: 'pr-nav',
@@ -27,12 +35,15 @@ export class NavComponent implements AfterViewInit, OnDestroy {
 
 	@ViewChild(CdkPortalOutlet) portalOutlet: CdkPortalOutlet;
 
+	public readonly newAppDashboardUrl = NEW_APP_DASHBOARD_URL;
+
 	constructor(
 		private event: EventService,
 		private overlay: Overlay,
 		@Optional() private portalService: SidebarActionPortalService,
 		@Optional() public notificationService: NotificationService,
 		@Optional() private dialog: DialogCdkService,
+		private featureFlagService: FeatureFlagService,
 	) {}
 
 	ngAfterViewInit() {
@@ -70,6 +81,13 @@ export class NavComponent implements AfterViewInit, OnDestroy {
 	canShowNewFolderButton(currentFolder: FolderVO | undefined): boolean {
 		return (
 			!isShareRootFolder(currentFolder) && !isAppsRootFolder(currentFolder)
+		);
+	}
+
+	canShowNewAppLink(currentFolder: FolderVO | undefined): boolean {
+		return (
+			this.featureFlagService.isEnabled(NEW_APP_FEATURE_FLAG) &&
+			isPrivateFolder(currentFolder)
 		);
 	}
 
