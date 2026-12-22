@@ -1,0 +1,36 @@
+@import 'colors';
+
+:host {
+	display: block;
+}
+
+.pr-sidebar-add-prompt {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	height: 40px;
+	padding: 0 8px 0 12px;
+	border: none;
+	border-radius: 6px;
+	background: none;
+	font: inherit;
+	color: $PR-blue-400;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		background: $PR-blue-25;
+	}
+}
+
+.pr-sidebar-add-prompt-icon {
+	visibility: hidden;
+	color: $PR-blue-900;
+
+	.pr-sidebar-add-prompt:hover &,
+	.pr-sidebar-add-prompt:focus-visible & {
+		visibility: visible;
+	}
+}
