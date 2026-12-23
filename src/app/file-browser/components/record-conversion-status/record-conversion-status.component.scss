@@ -1,0 +1,23 @@
+@import 'variables';
+
+:host {
+	display: block;
+}
+
+.processing-status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 4px;
+	line-height: 1.25;
+	font-size: $font-size-sm;
+	color: $PR-blue-400;
+
+	.processing-icon {
+		color: $PR-yellow-500;
+	}
+
+	&.failed {
+		color: $PR-red-500;
+	}
+}
