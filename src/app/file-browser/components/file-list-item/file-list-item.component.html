@@ -59,7 +59,8 @@
 	<div
 		[ngClass]="{
 			'name-expanded': isNameHovered && isTextOverflowing,
-			'with-processing-status': isProcessing || hasFailedConversion
+			'with-processing-status': isProcessing || hasFailedConversion,
+			'with-retry-conversion': canRetryConversion
 		}"
 		class="name"
 	>
@@ -128,6 +129,19 @@
 				<fa-icon [icon]="failedIcon"></fa-icon>
 				<span>Couldn't convert</span>
 			</div>
+		}
+		@if (canRetryConversion) {
+			<button
+				type="button"
+				class="retry-conversion-button"
+				(click)="retryConversion($event)"
+				(mousedown)="$event.stopPropagation()"
+				(touchstart)="$event.stopPropagation()"
+				(touchend)="$event.stopPropagation()"
+			>
+				<fa-icon [icon]="retryConversionIcon"></fa-icon>
+				<span>Try again</span>
+			</button>
 		}
 	</div>
 	@if (!showAccess && !inGridView) {
