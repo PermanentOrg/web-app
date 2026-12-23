@@ -5,6 +5,7 @@ import {
 	RecordPreviewState,
 	UnreadyPreviewState,
 } from '@models/record-preview-state';
+import { CONTACT_SUPPORT_URL } from '@shared/services/record-conversion/record-conversion.service';
 
 interface PreviewStateContent {
 	iconUrl: string;
@@ -37,7 +38,7 @@ const PREVIEW_STATE_CONTENT: Record<UnreadyPreviewState, PreviewStateContent> =
 			heading: "We couldn't make a copy of this file to view",
 			body: "Something went wrong while preparing it. This doesn't affect your original, which is stored exactly as you uploaded it. Download it to check it opens on your device.",
 			helpLinkText: 'Get help with this file',
-			helpLinkUrl: 'https://permanent.zohodesk.com/portal/en/newticket',
+			helpLinkUrl: CONTACT_SUPPORT_URL,
 		},
 	};
 
