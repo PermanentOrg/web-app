@@ -7,6 +7,11 @@ import {
 import { ApiService } from '@shared/services/api/api.service';
 import { MessageService } from '@shared/services/message/message.service';
 
+export const CONTACT_SUPPORT_URL =
+	'https://permanent.zohodesk.com/portal/en/newticket';
+
+const RETRIES_BEFORE_SUPPORT = 1;
+
 @Injectable({ providedIn: 'root' })
 export class RecordConversionService {
 	private readonly reprocessRequestedRecordIds = signal<ReadonlySet<number>>(
@@ -25,6 +30,13 @@ export class RecordConversionService {
 			this.reprocessRequestedRecordIds().has(record.recordId)
 			? RecordPreviewState.Preparing
 			: previewState;
+	}
+
+	public needsSupport(record: RecordVO): boolean {
+		return (
+			this.getPreviewState(record) === RecordPreviewState.Failed &&
+			(record.processingRetryAttempts ?? 0) >= RETRIES_BEFORE_SUPPORT
+		);
 	}
 
 	public async requestReprocess(record: RecordVO): Promise<void> {

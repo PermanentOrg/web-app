@@ -94,6 +94,7 @@ export class RecordVO
 	public fileStatus;
 	public status;
 	public accessCopyStatus?: GeneratedFileStatus | null;
+	public processingRetryAttempts?: number;
 
 	// ProcessedDT
 	public processedDT;
@@ -222,6 +223,7 @@ export interface RecordVOData extends BaseVOData {
 	fileStatus?: any;
 	status?: any;
 	accessCopyStatus?: GeneratedFileStatus | null;
+	processingRetryAttempts?: number;
 	processedDT?: any;
 	FolderLinkVOs?: any;
 	folder_linkId?: number;
