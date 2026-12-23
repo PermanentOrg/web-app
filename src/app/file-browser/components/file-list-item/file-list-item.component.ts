@@ -72,11 +72,9 @@ import { RouteData } from '@root/app/app.routes';
 import { ThumbnailCache } from '@shared/utilities/thumbnail-cache/thumbnail-cache';
 import { GetThumbnail } from '@models/get-thumbnail';
 import {
-	faExclamationCircle,
-	faHourglassHalf,
-} from '@fortawesome/free-solid-svg-icons';
-import { faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
-import { RecordPreviewState } from '@models/record-preview-state';
+	RecordPreviewState,
+	UnreadyPreviewState,
+} from '@models/record-preview-state';
 import { RecordConversionService } from '@shared/services/record-conversion/record-conversion.service';
 import { ShareLinksService } from '@root/app/share-links/services/share-links.service';
 import { ItemClickEvent } from '../file-list/file-list.component';
@@ -217,9 +215,6 @@ export class FileListItemComponent
 	public showEdtfDate = false;
 	public isUnlistedShare = false;
 	public recordThumbnailUrl: string | undefined;
-	public readonly processingIcon = faHourglassHalf;
-	public readonly failedIcon = faExclamationCircle;
-	public readonly retryConversionIcon = faArrowsRotate;
 
 	private folderThumb: string;
 	private folderContentsType: FolderContentsType = FolderContentsType.NORMAL;
@@ -289,12 +284,26 @@ export class FileListItemComponent
 		return this.hasFailedConversion && !this.isInPublicView;
 	}
 
+	get needsSupport(): boolean {
+		return (
+			this.canRetryConversion &&
+			this.recordConversion.needsSupport(this.item as RecordVO)
+		);
+	}
+
 	private get isInPublicView(): boolean {
 		return this.isPublicArchive || this.isInSharePreview;
 	}
 
-	public async retryConversion(event: Event): Promise<void> {
-		event.stopPropagation();
+	get conversionPreviewState(): UnreadyPreviewState | undefined {
+		const previewState = this.previewState;
+		return previewState === RecordPreviewState.Preparing ||
+			previewState === RecordPreviewState.Failed
+			? previewState
+			: undefined;
+	}
+
+	public async retryConversion(): Promise<void> {
 		await this.recordConversion.requestReprocess(this.item as RecordVO);
 	}
 

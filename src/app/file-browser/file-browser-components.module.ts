@@ -32,6 +32,8 @@ import { SidebarDatePickerComponent } from './components/sidebar-date-picker/sid
 import { SidebarLocationComponent } from './components/sidebar-location/sidebar-location.component';
 import { DownloadOptionsComponent } from './components/download-options/download-options.component';
 import { RecordPreviewStateComponent } from './components/record-preview-state/record-preview-state.component';
+import { RecordConversionStatusComponent } from './components/record-conversion-status/record-conversion-status.component';
+import { RecordConversionActionsComponent } from './components/record-conversion-actions/record-conversion-actions.component';
 import { RecordTypeThumbnailComponent } from './components/record-type-thumbnail/record-type-thumbnail.component';
 
 @NgModule({
@@ -45,6 +47,8 @@ import { RecordTypeThumbnailComponent } from './components/record-type-thumbnail
 		SidebarDatePickerComponent,
 		SidebarLocationComponent,
 		RecordPreviewStateComponent,
+		RecordConversionStatusComponent,
+		RecordConversionActionsComponent,
 		DownloadOptionsComponent,
 		RecordTypeThumbnailComponent,
 		EdtfDateDisplayComponent,

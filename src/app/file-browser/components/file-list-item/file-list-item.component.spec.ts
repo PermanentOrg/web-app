@@ -21,6 +21,8 @@ import { By } from '@angular/platform-browser';
 import { FileFormat, GeneratedFileStatus } from '@models/file-vo';
 import { FolderView } from '@shared/services/folder-view/folder-view.enum';
 import { RecordTypeThumbnailComponent } from '../record-type-thumbnail/record-type-thumbnail.component';
+import { RecordConversionStatusComponent } from '../record-conversion-status/record-conversion-status.component';
+import { RecordConversionActionsComponent } from '../record-conversion-actions/record-conversion-actions.component';
 import { FileListItemComponent } from './file-list-item.component';
 
 @Pipe({ name: 'itemTypeIcon' })
@@ -105,6 +107,8 @@ describe('FileListItemComponent', () => {
 				MockPrConstantsPipe,
 				EdtfDateDisplayComponent,
 				RecordTypeThumbnailComponent,
+				RecordConversionStatusComponent,
+				RecordConversionActionsComponent,
 			],
 			declarations: [FileListItemComponent, GetThumbnailPipe],
 			providers: [
@@ -843,8 +847,7 @@ describe('FileListItemComponent', () => {
 		});
 
 		function tryAgainButton(): HTMLButtonElement | undefined {
-			return fixture.debugElement.query(By.css('.retry-conversion-button'))
-				?.nativeElement;
+			return fixture.debugElement.query(By.css('.retry-button'))?.nativeElement;
 		}
 
 		function shownProcessingStatus(): string {
@@ -925,6 +928,76 @@ describe('FileListItemComponent', () => {
 			expect(shownProcessingStatus()).toBe("Couldn't convert");
 			expect(tryAgainButton()).toBeDefined();
 			expect(TestBed.inject(MessageService).showError).toHaveBeenCalled();
+		});
+	});
+
+	describe('the contact support button on a failed conversion', () => {
+		function showFailedRecord(processingRetryAttempts: number): void {
+			Object.assign(component.item, {
+				isRecord: true,
+				recordId: 42,
+				type: 'type.record.document',
+				FileVOs: [
+					{ format: FileFormat.Original, type: 'type.file.document.docx' },
+				],
+				accessCopyStatus: GeneratedFileStatus.Failed,
+				processingRetryAttempts,
+			});
+			fixture.detectChanges();
+		}
+
+		function contactSupportLink(): HTMLAnchorElement | undefined {
+			return fixture.debugElement.query(By.css('.contact-support-link'))
+				?.nativeElement;
+		}
+
+		function tryAgainButton(): HTMLButtonElement | undefined {
+			return fixture.debugElement.query(By.css('.retry-button'))?.nativeElement;
+		}
+
+		function shownProcessingStatus(): string {
+			return fixture.debugElement
+				.query(By.css('.processing-status'))
+				.queryAll(By.css('span'))
+				.map((span) => span.nativeElement.textContent.trim())
+				.join(' ');
+		}
+
+		it('is not shown before the record was retried', () => {
+			showFailedRecord(0);
+
+			expect(contactSupportLink()).toBeUndefined();
+			expect(shownProcessingStatus()).toBe("Couldn't convert");
+		});
+
+		it('is shown next to try again once a retry still failed', () => {
+			showFailedRecord(1);
+
+			expect(contactSupportLink().textContent.trim()).toBe('Contact support');
+			expect(tryAgainButton().textContent.trim()).toBe('Try again');
+			expect(shownProcessingStatus()).toBe("Still couldn't convert");
+		});
+
+		it('is not offered in a public archive, even after a retry', () => {
+			component.isPublicArchive = true;
+			showFailedRecord(1);
+
+			expect(contactSupportLink()).toBeUndefined();
+			expect(shownProcessingStatus()).toBe("Couldn't convert");
+		});
+
+		it('does not open the row when the support link is clicked', () => {
+			showFailedRecord(1);
+			const itemClicked = spyOn(component, 'onItemClick');
+			const contactSupportClick = new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+			});
+			contactSupportClick.preventDefault();
+
+			contactSupportLink().dispatchEvent(contactSupportClick);
+
+			expect(itemClicked).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -181,26 +181,6 @@ $bg-transition-length: 0.075s;
 		margin-bottom: 0;
 	}
 
-	.processing-status {
-		align-items: center;
-		gap: 6px;
-		margin-top: 4px;
-		font-size: $font-size-sm;
-		color: $PR-blue-400;
-
-		fa-icon {
-			margin: 0;
-		}
-
-		.processing-icon {
-			color: $PR-yellow-500;
-		}
-
-		&.failed {
-			color: $PR-red-500;
-		}
-	}
-
 	&.with-retry-conversion {
 		display: grid;
 		grid-template-columns: minmax(0, max-content) auto;
@@ -208,31 +188,14 @@ $bg-transition-length: 0.075s;
 		align-items: center;
 		column-gap: 16px;
 
-		> div {
+		> div,
+		pr-record-conversion-status {
 			grid-column: 1;
 		}
-	}
 
-	.retry-conversion-button {
-		grid-column: 2;
-		grid-row: 1 / span 3;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		padding: 6px 16px;
-		border: 1px solid $PR-blue-100;
-		border-radius: 8px;
-		background-color: $PR-brand-white;
-		color: $PR-blue;
-		font-size: $font-size-sm;
-		font-weight: $font-weight-semibold;
-
-		&:hover {
-			background-color: $PR-blue-25;
-		}
-
-		fa-icon {
-			margin: 0;
+		pr-record-conversion-actions {
+			grid-column: 2;
+			grid-row: 1 / span 3;
 		}
 	}
 
