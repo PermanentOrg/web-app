@@ -128,3 +128,46 @@ $sidebar-thumb-height: 200px;
 .alt-text-tooltip {
 	margin-left: 10px;
 }
+
+.failed-conversion {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px;
+	border: 1px solid $PR-red-100;
+	border-radius: 8px;
+	background-color: $PR-red-25;
+}
+
+.failed-conversion-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: $font-weight-semibold;
+	color: $PR-red-500;
+}
+
+.failed-conversion-body {
+	margin: 0;
+	font-size: $font-size-sm;
+	color: $PR-blue-600;
+}
+
+.retry-conversion-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	padding: 8px 16px;
+	border: none;
+	border-radius: 8px;
+	background-color: $PR-blue-900;
+	color: $PR-brand-white;
+	font-size: $font-size-sm;
+	font-weight: $font-weight-semibold;
+
+	&:hover {
+		background-color: $PR-blue-800;
+	}
+}
