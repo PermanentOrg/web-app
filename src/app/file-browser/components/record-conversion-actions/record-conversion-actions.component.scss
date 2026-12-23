@@ -1,0 +1,25 @@
+@import 'variables';
+
+:host {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+.conversion-action {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 16px;
+	border: 1px solid $PR-blue-100;
+	border-radius: 8px;
+	background-color: $PR-brand-white;
+	color: $PR-blue;
+	font-size: $font-size-sm;
+	font-weight: $font-weight-semibold;
+	text-decoration: none;
+
+	&:hover {
+		background-color: $PR-blue-25;
+	}
+}

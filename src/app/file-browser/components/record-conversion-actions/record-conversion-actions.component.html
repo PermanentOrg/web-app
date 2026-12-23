@@ -1,0 +1,14 @@
+<button
+	type="button"
+	class="conversion-action retry-button"
+	(click)="retry.emit()"
+>
+	<fa-icon [icon]="retryIcon"></fa-icon>
+	<span>Try again</span>
+</button>
+@if (needsSupport()) {
+	<a class="conversion-action contact-support-link" [href]="contactSupportUrl">
+		<fa-icon [icon]="contactSupportIcon"></fa-icon>
+		<span>Contact support</span>
+	</a>
+}
