@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
-import { ComponentType } from '@angular/cdk/portal';
 import { partition } from 'lodash';
-import { Subject } from 'rxjs';
+import { Subject, firstValueFrom } from 'rxjs';
 import debug from 'debug';
 
 import { ApiService } from '@shared/services/api/api.service';
@@ -41,8 +40,25 @@ import { SharingComponent } from '@fileBrowser/components/sharing/sharing.compon
 import { PublishComponent } from '@fileBrowser/components/publish/publish.component';
 import { EditTagsComponent } from '@fileBrowser/components/edit-tags/edit-tags.component';
 import { LocationPickerComponent } from '@fileBrowser/components/location-picker/location-picker.component';
-import { UncertainLocationPickerComponent } from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
-import { CoordinatePickerComponent } from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
+import {
+	UncertainLocationPickerComponent,
+	UncertainLocationPickerData,
+	UncertainLocationResult,
+} from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
+import {
+	CoordinatePickerComponent,
+	CoordinatePickerData,
+	CoordinatePickerResult,
+} from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
+import {
+	Coordinates,
+	coordinatesFromLocation,
+} from '@shared/utilities/coordinates';
+import {
+	buildCoordinatesLocationInput,
+	buildPlaceLocationInput,
+} from '@shared/utilities/stela-location-input';
+import type { StelaLocationInput } from '@shared/services/api/record.repo';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
@@ -670,27 +686,79 @@ export class EditService {
 	}
 
 	async openLocationDialog(item: ItemVO) {
-		const isUncertainLocationsEnabled = this.feature.isEnabled(
-			'uncertain-locations',
-		);
-		const picker: ComponentType<
-			LocationPickerComponent | UncertainLocationPickerComponent
-		> = isUncertainLocationsEnabled
-			? UncertainLocationPickerComponent
-			: LocationPickerComponent;
-		this.dialog.open(picker, {
+		if (!this.feature.isEnabled('uncertain-locations')) {
+			this.dialog.open(LocationPickerComponent, {
+				data: { item },
+				panelClass: 'dialog',
+				height: 'auto',
+			});
+			return;
+		}
+		const dialogRef = this.dialog.open<
+			UncertainLocationPickerComponent,
+			UncertainLocationResult,
+			UncertainLocationPickerData
+		>(UncertainLocationPickerComponent, {
 			data: { item },
 			panelClass: 'dialog',
 			height: 'auto',
 		});
+		const result = await firstValueFrom(dialogRef.closed);
+		if (result) {
+			await this.saveItemLocation(
+				item,
+				buildPlaceLocationInput(result.location, result.qualifiers),
+			);
+		}
 	}
 
-	public openCoordinateDialog(item: ItemVO): void {
-		this.dialog.open(CoordinatePickerComponent, {
+	public async openCoordinateDialog(item: ItemVO): Promise<void> {
+		const dialogRef = this.dialog.open<
+			CoordinatePickerComponent,
+			CoordinatePickerResult,
+			CoordinatePickerData
+		>(CoordinatePickerComponent, {
 			data: { location: item.LocnVO },
 			panelClass: 'dialog',
 			height: 'auto',
 		});
+		const result = await firstValueFrom(dialogRef.closed);
+		if (result) {
+			await this.saveItemCoordinates(
+				item,
+				coordinatesFromLocation(result.location),
+			);
+		}
+	}
+
+	public async saveItemCoordinates(
+		item: ItemVO,
+		coordinates: Coordinates | null,
+	): Promise<void> {
+		await this.saveItemLocation(
+			item,
+			buildCoordinatesLocationInput(coordinates),
+		);
+	}
+
+	private async saveItemLocation(
+		item: ItemVO,
+		location: StelaLocationInput,
+	): Promise<void> {
+		try {
+			const savedLocation =
+				item instanceof RecordVO
+					? await this.api.record.updateStelaRecordLocation(item, location)
+					: await this.api.folder.updateStelaFolderLocation(item, location);
+			item.update({
+				LocnVO: savedLocation,
+				locnId: savedLocation?.locnId ?? null,
+			});
+		} catch {
+			this.message.showError({
+				message: 'There was a problem saving the location.',
+			});
+		}
 	}
 
 	public async openFolderPicker(
