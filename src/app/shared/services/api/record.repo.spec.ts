@@ -109,6 +109,27 @@ describe('RecordRepo', () => {
 		req.flush(testRecord);
 	});
 
+	it('should send a record request_reprocess event to stela', (done) => {
+		repo
+			.requestReprocess(42)
+			.then(() => {
+				done();
+			})
+			.catch(done.fail);
+
+		const req = httpMock.expectOne(`${environment.apiUrl}/v2/event`);
+
+		expect(req.request.method).toBe('POST');
+		expect(req.request.body).toEqual({
+			entity: 'record',
+			action: 'request_reprocess',
+			version: 1,
+			entityId: '42',
+			body: { record: { recordId: '42' } },
+		});
+		req.flush({});
+	});
+
 	it('should send a POST request for update', (done) => {
 		const testData = {
 			recordId: 1,
