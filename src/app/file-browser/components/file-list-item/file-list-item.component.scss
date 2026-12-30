@@ -187,6 +187,7 @@ $bg-transition-length: 0.075s;
 		justify-content: start;
 		align-items: center;
 		column-gap: 16px;
+		container-type: inline-size;
 
 		> div,
 		pr-record-conversion-status {
@@ -196,6 +197,16 @@ $bg-transition-length: 0.075s;
 		pr-record-conversion-actions {
 			grid-column: 2;
 			grid-row: 1 / span 3;
+		}
+
+		@container (width < 29rem) {
+			pr-record-conversion-actions {
+				grid-column: 1;
+				grid-row: auto;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin: 8px 0;
+			}
 		}
 	}
 
