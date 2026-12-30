@@ -9,7 +9,10 @@ import { Subscription } from 'rxjs';
 import { some } from 'lodash';
 import { ItemVO, FolderVO, ArchiveVO, AccessRole } from '@models';
 import { DataStatus } from '@models/data-status.enum';
-import { getOriginalFileExtension } from '@models/record-preview-state';
+import {
+	RecordPreviewState,
+	getOriginalFileExtension,
+} from '@models/record-preview-state';
 import { FileFormat, getFileFormatLabel } from '@models/file-vo';
 import { EditService } from '@core/services/edit/edit.service';
 import { AccountService } from '@shared/services/account/account.service';
@@ -21,6 +24,9 @@ import {
 } from '@shared/services/edtf-service/edtf.service';
 import { MessageService } from '@shared/services/message/message.service';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
+import { RecordConversionService } from '@shared/services/record-conversion/record-conversion.service';
+import { faExclamationCircle } from '@fortawesome/free-solid-svg-icons';
+import { faArrowsRotate } from '@fortawesome/pro-regular-svg-icons';
 import { EditDateTimeModalService } from '../edit-date-time-modal/edit-date-time-modal.service';
 
 type SidebarTab = 'info' | 'details' | 'sharing' | 'views';
@@ -50,6 +56,8 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 
 	originalFileExtension: string = '';
 	readonly originalFormatLabel = getFileFormatLabel(FileFormat.Original);
+	readonly failedConversionIcon = faExclamationCircle;
+	readonly retryConversionIcon = faArrowsRotate;
 
 	showEdtfDatePicker: boolean;
 
@@ -71,6 +79,18 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 			this.displayTimeObject = null;
 			this.message.showError({ message: err?.message });
 		}
+	}
+
+	get hasFailedConversion(): boolean {
+		return (
+			this.selectedItem instanceof RecordVO &&
+			this.recordConversion.getPreviewState(this.selectedItem) ===
+				RecordPreviewState.Failed
+		);
+	}
+
+	async retryConversion(): Promise<void> {
+		await this.recordConversion.requestReprocess(this.selectedItem as RecordVO);
 	}
 
 	get displayTime(): string {
@@ -109,6 +129,7 @@ export class SidebarComponent implements OnDestroy, HasSubscriptions {
 		private editDateTimeModalService: EditDateTimeModalService,
 		private cdr: ChangeDetectorRef,
 		private feature: FeatureFlagService,
+		private recordConversion: RecordConversionService,
 	) {
 		this.currentArchive = this.accountService.getArchive();
 		this.showEdtfDatePicker = this.feature.isEnabled('edtf-date');

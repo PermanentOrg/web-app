@@ -53,6 +53,28 @@
 				type="text"
 			></pr-inline-value-edit>
 		</div>
+		@if (hasFailedConversion) {
+			<div class="sidebar-item">
+				<div class="failed-conversion">
+					<div class="failed-conversion-heading">
+						<fa-icon [icon]="failedConversionIcon"></fa-icon>
+						<span>Couldn't convert</span>
+					</div>
+					<p class="failed-conversion-body">
+						Your original file is saved and unchanged. We couldn't create a
+						preview or other formats, so only the original can be downloaded.
+					</p>
+					<button
+						type="button"
+						class="retry-conversion-button"
+						(click)="retryConversion()"
+					>
+						<fa-icon [icon]="retryConversionIcon"></fa-icon>
+						<span>Try again</span>
+					</button>
+				</div>
+			</div>
+		}
 		<div class="sidebar-item">
 			<label>Description</label>
 			<pr-inline-value-edit
