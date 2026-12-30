@@ -105,6 +105,7 @@ const secondItem: ItemVO = new RecordVO({
 interface ActivatedRouteSnapshotData {
 	singleFile: boolean;
 	isPublicArchive: boolean;
+	sharePreviewView?: boolean;
 	currentRecord: RecordVO;
 }
 
@@ -261,6 +262,7 @@ describe('FileViewerComponent', () => {
 					useValue: {
 						record: {
 							get: async () => ({ getRecordVO: () => defaultItem }),
+							requestReprocess: async () => {},
 						},
 					},
 				},
@@ -1127,6 +1129,100 @@ describe('FileViewerComponent', () => {
 			expect(ngMocks.input(findPreviewState(), 'canDownload')).toBeFalse();
 			closeViewer();
 		}));
+
+		describe('trying again on a document whose copy could not be made', () => {
+			const failedDocument = () =>
+				Object.assign(
+					buildRecord(
+						'type.record.document',
+						[docxOriginal],
+						GeneratedFileStatus.Failed,
+					),
+					{ recordId: 42 },
+				);
+
+			function tryAgain(): void {
+				findPreviewState().triggerEventHandler('retry', undefined);
+				fixture.detectChanges();
+				flushMicrotasks();
+				fixture.detectChanges();
+			}
+
+			beforeEach(() => {
+				activatedRouteData.isPublicArchive = false;
+			});
+
+			it('offers to try again in the workspace', fakeAsync(() => {
+				openViewerOn(failedDocument());
+
+				expect(ngMocks.input(findPreviewState(), 'canRetry')).toBeTrue();
+				closeViewer();
+			}));
+
+			it('does not offer to try again in a public archive', fakeAsync(() => {
+				activatedRouteData.isPublicArchive = true;
+				openViewerOn(failedDocument());
+
+				expect(ngMocks.input(findPreviewState(), 'canRetry')).toBeFalse();
+				closeViewer();
+			}));
+
+			it('does not offer to try again in a share preview', fakeAsync(() => {
+				activatedRouteData.sharePreviewView = true;
+				openViewerOn(failedDocument());
+
+				expect(ngMocks.input(findPreviewState(), 'canRetry')).toBeFalse();
+				closeViewer();
+			}));
+
+			it('asks stela to reprocess the record and shows the preparing screen', fakeAsync(() => {
+				const requestReprocess = spyOn(
+					TestBed.inject(ApiService).record,
+					'requestReprocess',
+				).and.resolveTo();
+				openViewerOn(failedDocument());
+
+				tryAgain();
+
+				expect(requestReprocess).toHaveBeenCalledOnceWith(42);
+				expect(ngMocks.input(findPreviewState(), 'previewState')).toBe(
+					RecordPreviewState.Preparing,
+				);
+				closeViewer();
+			}));
+
+			it('shows the record once its new copy is ready', fakeAsync(() => {
+				stubRecordRefresh(documentWithItsCopy());
+				openViewerOn(failedDocument());
+
+				tryAgain();
+				tick(10000);
+				flushMicrotasks();
+				fixture.detectChanges();
+
+				expect(component.previewState).toBe(RecordPreviewState.Ready);
+				expect(findPreviewState()).toBeNull();
+				closeViewer();
+			}));
+
+			it('brings the failed screen back when the request fails', fakeAsync(() => {
+				spyOn(
+					TestBed.inject(ApiService).record,
+					'requestReprocess',
+				).and.rejectWith(new Error('stela is down'));
+				const showError = spyOn(TestBed.inject(MessageService), 'showError');
+				openViewerOn(failedDocument());
+
+				tryAgain();
+
+				expect(ngMocks.input(findPreviewState(), 'previewState')).toBe(
+					RecordPreviewState.Failed,
+				);
+
+				expect(showError).toHaveBeenCalled();
+				closeViewer();
+			}));
+		});
 	});
 
 	describe('displayTime fallback', () => {

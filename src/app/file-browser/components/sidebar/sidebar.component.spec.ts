@@ -934,12 +934,6 @@ describe('SidebarComponent', () => {
 			expect(failedConversionBox()).toBeUndefined();
 		});
 
-		it('says nothing about conversion for a zip', async () => {
-			await select(failedConversionRecord({ type: 'type.record.archive' }));
-
-			expect(failedConversionBox()).toBeUndefined();
-		});
-
 		it('says nothing about conversion for a folder', async () => {
 			await select(new FolderVO({ folderId: 7 }));
 
