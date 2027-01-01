@@ -42,6 +42,7 @@ import { PublishComponent } from '@fileBrowser/components/publish/publish.compon
 import { EditTagsComponent } from '@fileBrowser/components/edit-tags/edit-tags.component';
 import { LocationPickerComponent } from '@fileBrowser/components/location-picker/location-picker.component';
 import { UncertainLocationPickerComponent } from '@fileBrowser/components/uncertain-location-picker/uncertain-location-picker.component';
+import { CoordinatePickerComponent } from '@fileBrowser/components/coordinate-picker/coordinate-picker.component';
 import { FeatureFlagService } from '@root/app/feature-flag/services/feature-flag.service';
 import { SharingDialogComponent } from '@fileBrowser/components/sharing-dialog/sharing-dialog.component';
 import { FolderPickerService } from '../folder-picker/folder-picker.service';
@@ -679,6 +680,14 @@ export class EditService {
 			: LocationPickerComponent;
 		this.dialog.open(picker, {
 			data: { item },
+			panelClass: 'dialog',
+			height: 'auto',
+		});
+	}
+
+	public openCoordinateDialog(item: ItemVO): void {
+		this.dialog.open(CoordinatePickerComponent, {
+			data: { location: item.LocnVO },
 			panelClass: 'dialog',
 			height: 'auto',
 		});
