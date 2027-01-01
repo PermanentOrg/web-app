@@ -75,6 +75,7 @@ export class BreadcrumbsComponent implements OnInit, OnDestroy {
 
 	@Input() darkText = false;
 	@Input() large = false;
+	@Input() singleLine = false;
 
 	@Output() breadcrumbClicked = new EventEmitter<any>();
 
