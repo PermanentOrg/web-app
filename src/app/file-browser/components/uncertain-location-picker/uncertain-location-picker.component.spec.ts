@@ -39,6 +39,14 @@ describe('UncertainLocationPickerComponent', () => {
 	const getFieldByLabel = (label: string): HTMLInputElement =>
 		getFields().find((input) => input.getAttribute('aria-label') === label);
 
+	const getVisibleFields = (): HTMLInputElement[] =>
+		getFields().filter(
+			(input) => getComputedStyle(input).visibility === 'visible',
+		);
+
+	const getUnknownPlace = (): HTMLElement =>
+		fixture.nativeElement.querySelector('.pr-unknown-place');
+
 	const getToggle = (label: string): HTMLInputElement => {
 		const options: HTMLElement[] = Array.from(
 			fixture.nativeElement.querySelectorAll('.pr-qualifier-option'),
@@ -50,6 +58,11 @@ describe('UncertainLocationPickerComponent', () => {
 					.textContent.trim() === label,
 		);
 		return option?.querySelector('input');
+	};
+
+	const toggleUnknown = (): void => {
+		component.onQualifierChange(LocationQualifier.Unknown);
+		fixture.detectChanges();
 	};
 
 	describe('with an item that has no location', () => {
@@ -299,36 +312,63 @@ describe('UncertainLocationPickerComponent', () => {
 			});
 		});
 
-		it('should grey the fields out when unknown comes on, keeping what was typed', () => {
+		it('should swap the fields for "Unknown place and address" when unknown comes on', () => {
+			toggleUnknown();
+
+			expect(component.isUnknown()).toBeTrue();
+			expect(getVisibleFields().length).toBe(0);
+			expect(getUnknownPlace().textContent.trim()).toBe(
+				'Unknown place and address',
+			);
+		});
+
+		it('should keep its height when unknown comes on', () => {
+			const heightWithFields = fixture.nativeElement.offsetHeight;
+
+			toggleUnknown();
+
+			expect(heightWithFields).toBeGreaterThan(0);
+			expect(fixture.nativeElement.offsetHeight).toBe(heightWithFields);
+		});
+
+		it('should bring back what was typed when unknown goes off', () => {
 			component.setField('name', 'My old house');
 			component.setField('city', 'Paris');
 
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(getVisibleFields().length).toBe(0);
+
+			toggleUnknown();
+
+			expect(getUnknownPlace()).toBeNull();
+			expect(getVisibleFields().length).toBe(LOCATION_FIELDS.length + 1);
 			expect(getFieldByLabel('Name this place').value).toBe('My old house');
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			getFields().forEach((input) => {
-				expect(input.disabled).toBeTrue();
+		});
+
+		it('should show a pointer over each qualifier while it can be toggled', () => {
+			['Approximate', 'Uncertain', 'Unknown'].forEach((label) => {
+				const option = getToggle(label).closest('.pr-qualifier-option');
+
+				expect(getComputedStyle(option).cursor).toBe('pointer');
 			});
 		});
 
-		it('should offer no clear button on a greyed-out field', () => {
-			component.setField('city', 'Paris');
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+		it('should show not-allowed over the qualifiers unknown sets aside', () => {
+			toggleUnknown();
 
-			const clear = getFieldByLabel('City/Town/Village')
-				.closest('.pr-icon-text-input')
-				.querySelector('.pr-icon-text-input-clear');
+			const cursorOver = (label: string): string =>
+				getComputedStyle(getToggle(label).closest('.pr-qualifier-option'))
+					.cursor;
 
-			expect(getComputedStyle(clear).display).toBe('none');
+			expect(cursorOver('Approximate')).toBe('not-allowed');
+			expect(cursorOver('Uncertain')).toBe('not-allowed');
+			expect(cursorOver('Unknown')).toBe('pointer');
 		});
 
 		it('should leave only unknown togglable while unknown is on', () => {
-			component.onQualifierChange(LocationQualifier.Unknown);
-			fixture.detectChanges();
+			toggleUnknown();
 
 			expect(getToggle('Approximate').disabled).toBeTrue();
 			expect(getToggle('Uncertain').disabled).toBeTrue();
@@ -343,7 +383,7 @@ describe('UncertainLocationPickerComponent', () => {
 			component.onQualifierChange(LocationQualifier.Unknown);
 			fixture.detectChanges();
 
-			expect(component.fieldsDisabled()).toBeFalse();
+			expect(component.isUnknown()).toBeFalse();
 			expect(component.qualifiers().approximate).toBeTrue();
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
 		});
@@ -384,14 +424,18 @@ describe('UncertainLocationPickerComponent', () => {
 			await openWithPrecision('unknown');
 
 			expect(component.qualifiers().unknown).toBeTrue();
-			expect(component.fieldsDisabled()).toBeTrue();
+			expect(component.isUnknown()).toBeTrue();
 		});
 
-		it('should open an unknown place showing its address, greyed out', async () => {
+		it('should open an unknown place with its address hidden but kept', async () => {
 			await openWithPrecision('unknown');
 
+			expect(getVisibleFields().length).toBe(0);
+			expect(getUnknownPlace()).not.toBeNull();
+
+			toggleUnknown();
+
 			expect(getFieldByLabel('City/Town/Village').value).toBe('Paris');
-			expect(getFieldByLabel('City/Town/Village').disabled).toBeTrue();
 		});
 
 		it('should not carry the stored precision back out', async () => {
